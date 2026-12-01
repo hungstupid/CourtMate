@@ -1,5 +1,6 @@
-"""Lazy authoritative offer lifecycle. Every caller holds the parent court lock."""
+"""Evaluate effective quotes and persist offer transitions under the court lock."""
 
+from collections.abc import Callable
 from datetime import datetime, timedelta
 from decimal import Decimal
 from uuid import UUID
@@ -12,43 +13,53 @@ from app.db.models import Court, Slot, SlotOffer, User
 from app.services.common import Clock, database_now, fail, lock_court, slot_state
 
 TERMINAL = {"CANCELLED", "DEACTIVATED", "EXPIRED"}
+NONTERMINAL = ("SCHEDULED", "ACTIVE")
 
 
-def effective(
-    session: Session, court: Court, slot: Slot, now: datetime, offer: SlotOffer
+def describe(
+    slot: Slot, now: datetime, offer: SlotOffer, is_available: Callable[[], bool]
 ) -> dict:
-    delta = slot.start_at - now
     applies_at = slot.start_at - timedelta(seconds=float(offer.lead_hours * 3600))
+    status = offer.status
     reason = None
-    if offer.status in TERMINAL:
-        reason = f"Offer is {offer.status.lower()}."
-    elif delta <= timedelta(0):
-        offer.status = "EXPIRED"
+    if status in TERMINAL:
+        reason = f"Offer is {status.lower()}."
+    elif slot.start_at <= now:
+        status = "EXPIRED"
         reason = "Slot has started; this offer has expired."
     elif now < applies_at:
         reason = "The configured lead-time window has not started."
-    elif slot_state(session, court, slot, now) != "AVAILABLE":
+    elif not is_available():
         reason = (
             "Court/slot is inactive, unpublished, booked, blocked or outside hours."
         )
     elif not 0 < offer.price_vnd < slot.price_vnd:
         reason = "Offer price must remain below the current regular quote."
     else:
-        offer.status = "ACTIVE"
-    eligible = reason is None
+        status = "ACTIVE"
     return {
         "id": offer.id,
         "slot_id": slot.id,
         "mode": offer.mode,
-        "status": offer.status,
+        "status": status,
         "price_vnd": offer.price_vnd,
         "regular_price_vnd": slot.price_vnd,
         "lead_hours": offer.lead_hours,
         "applies_at": applies_at,
-        "eligible": eligible,
+        "eligible": reason is None,
         "reason": reason,
         "created_at": offer.created_at,
     }
+
+
+def effective(
+    session: Session, court: Court, slot: Slot, now: datetime, offer: SlotOffer
+) -> dict:
+    result = describe(
+        slot, now, offer, lambda: slot_state(session, court, slot, now) == "AVAILABLE"
+    )
+    offer.status = result["status"]
+    return result
 
 
 def current(session: Session, court: Court, slot: Slot, now: datetime) -> dict | None:
@@ -56,7 +67,7 @@ def current(session: Session, court: Court, slot: Slot, now: datetime) -> dict |
         return None
     offer = session.scalar(
         select(SlotOffer).where(
-            SlotOffer.slot_id == slot.id, SlotOffer.status.in_(["SCHEDULED", "ACTIVE"])
+            SlotOffer.slot_id == slot.id, SlotOffer.status.in_(NONTERMINAL)
         )
     )
     return effective(session, court, slot, now, offer) if offer is not None else None

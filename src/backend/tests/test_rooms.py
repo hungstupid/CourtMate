@@ -261,6 +261,7 @@ def test_owner_cannot_join_or_leave_as_player(room_data):
 
 def test_public_listing_detail_and_closed_history_do_not_disclose_private_members(
     room_data,
+    api_client,
 ):
     d = room_data
     room = create(d)
@@ -284,6 +285,12 @@ def test_public_listing_detail_and_closed_history_do_not_disclose_private_member
         set(member) == {"display_name", "is_organizer"}
         for member in results[0]["members"]
     )
+    detailed = api_client.get("/api/rooms").json()
+    summary = api_client.get("/api/rooms", params={"summary": "true"}).json()
+    assert detailed[0]["members"] == results[0]["members"]
+    assert summary == [
+        {key: value for key, value in detailed[0].items() if key != "members"}
+    ]
 
 
 def test_estimate_rounds_half_up_without_floating_point_money(room_data):

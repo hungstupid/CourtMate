@@ -1,14 +1,16 @@
 """Court scheduling operations. Caller owns the transaction and its commit."""
 
-from collections.abc import Iterator
 from datetime import date, datetime, time, timedelta
 from typing import Any
 from urllib.parse import urlsplit
 from uuid import UUID
 
-from sqlalchemy import delete, select
+from fastapi import HTTPException
+from sqlalchemy import and_, delete, literal, select
 from sqlalchemy.orm import Session
+from sqlalchemy.sql.elements import ColumnElement
 
+from app.core.settings import get_settings
 from app.db.models import (
     Booking,
     Court,
@@ -17,6 +19,7 @@ from app.db.models import (
     Room,
     Slot,
     SlotClaim,
+    SlotOffer,
     User,
 )
 from app.services import offers
@@ -29,8 +32,7 @@ from app.services.common import (
     lock_court,
     playing_date,
     playing_day_bounds,
-    slot_state,
-    slot_state_and_reason,
+    slot_state_code,
     validate_interval,
 )
 
@@ -239,7 +241,9 @@ def replace_hours(
             )
     for booking in session.scalars(
         select(Booking).where(
-            Booking.court_id == court.id, Booking.status == "CONFIRMED"
+            Booking.court_id == court.id,
+            Booking.status == "CONFIRMED",
+            Booking.end_at > now,
         )
     ):
         if not _fits_windows(booking.start_at, booking.end_at, windows):
@@ -468,16 +472,6 @@ def availability(
         fail("NOT_FOUND", "Active court not found.", 404)
     now = clock(session)
     lower, upper = playing_day_bounds(day)
-    slots = session.scalars(
-        select(Slot)
-        .where(
-            Slot.court_id == court.id,
-            Slot.start_at >= lower,
-            Slot.start_at < upper,
-            Slot.published.is_(True),
-        )
-        .order_by(Slot.start_at, Slot.id)
-    ).all()
     blocks = session.scalars(
         select(MaintenanceBlock)
         .where(
@@ -492,7 +486,7 @@ def availability(
         "playing_date": day,
         "timezone": str(LOCAL_TZ),
         "server_now": now,
-        "slots": [quoted_slot(session, court, slot, now) for slot in slots],
+        "slots": schedule_slots(session, court, now, day),
         "maintenance": [
             {"id": block.id, "start_at": block.start_at, "end_at": block.end_at}
             for block in blocks
@@ -553,35 +547,183 @@ def publish_batch(
     return candidates
 
 
-def matching_slots(
-    session: Session,
-    court: Court,
+def _available_slots(
     now: datetime,
     start: datetime | None = None,
     end: datetime | None = None,
-) -> Iterator[Slot]:
-    query = select(Slot).where(
-        Slot.court_id == court.id, Slot.published.is_(True), Slot.start_at > now
-    )
+) -> list[ColumnElement[bool]]:
+    filters = [
+        Slot.published.is_(True),
+        Slot.blocked.is_(False),
+        Slot.start_at > now,
+        slot_state_code(now) == "AVAILABLE",
+    ]
     if start is not None:
-        query = query.where(Slot.start_at >= start)
+        filters.append(Slot.start_at >= start)
     if end is not None:
-        query = query.where(Slot.end_at <= end)
-    for slot in session.scalars(query.order_by(Slot.start_at, Slot.id)):
-        if slot_state(session, court, slot, now) == "AVAILABLE":
-            yield slot
+        filters.append(Slot.end_at <= end)
+    return filters
 
 
-def quoted_slot(session: Session, court: Court, slot: Slot, now: datetime) -> dict:
-    state, reason = slot_state_and_reason(session, court, slot, now)
-    if state != "BOOKED":
-        if not slot.published:
-            state = "UNPUBLISHED"
-        elif state == "UNAVAILABLE":
-            state = "BLOCKED"
+def has_available_slot(
+    now: datetime, start: datetime | None, end: datetime | None
+) -> ColumnElement[bool]:
+    return (
+        select(1)
+        .where(Slot.court_id == Court.id, *_available_slots(now, start, end))
+        .correlate(Court)
+        .exists()
+    )
+
+
+def _slot_quotes(now: datetime, *, available_only: bool = False):
+    code = literal("AVAILABLE") if available_only else slot_state_code(now)
+    return (
+        select(Slot, SlotOffer, SlotClaim.booking_id, code)
+        .select_from(Slot)
+        .join(Court, Court.id == Slot.court_id)
+        .outerjoin(SlotClaim, SlotClaim.slot_id == Slot.id)
+        .outerjoin(
+            SlotOffer,
+            and_(
+                get_settings().slot_offers_enabled,
+                SlotOffer.slot_id == Slot.id,
+                SlotOffer.status.in_(offers.NONTERMINAL),
+            ),
+        )
+    )
+
+
+def _quoted_slot(
+    slot: Slot,
+    offer: SlotOffer | None,
+    code: str,
+    now: datetime,
+    *,
+    persist_offer: bool = False,
+) -> dict:
+    state = code
+    if code not in {"BOOKED", "AVAILABLE"}:
+        state = "BLOCKED" if slot.published else "UNPUBLISHED"
     result = dump_slot(slot, state)
     if state == "BLOCKED":
-        result["blocked_reason"] = reason
-    price, offer = offers.quote(session, court, slot, now)
-    result.update(regular_price_vnd=slot.price_vnd, price_vnd=price, offer=offer)
+        result["blocked_reason"] = code
+    details = None
+    if offer is not None:
+        details = offers.describe(slot, now, offer, lambda: code == "AVAILABLE")
+        if persist_offer:
+            offer.status = details["status"]
+    result.update(
+        regular_price_vnd=slot.price_vnd,
+        price_vnd=details["price_vnd"]
+        if details and details["eligible"]
+        else slot.price_vnd,
+        offer=details,
+    )
     return result
+
+
+def schedule_slots(
+    session: Session,
+    court: Court,
+    now: datetime,
+    day: date | None,
+    *,
+    owner_view: bool = False,
+) -> list[dict[str, Any]]:
+    query = _slot_quotes(now).where(Slot.court_id == court.id)
+    if day is not None:
+        lower, upper = playing_day_bounds(day)
+        query = query.where(Slot.start_at >= lower, Slot.start_at < upper)
+    if not owner_view:
+        query = query.where(Slot.published.is_(True))
+    result = []
+    for slot, offer, booking_id, code in session.execute(
+        query.order_by(Slot.start_at, Slot.id)
+    ):
+        row = _quoted_slot(slot, offer, code, now, persist_offer=True)
+        if owner_view:
+            row["booking_id"] = booking_id
+        result.append(row)
+    return result
+
+
+def preview_slots(
+    session: Session,
+    court_id: UUID,
+    clock: Clock,
+    start: datetime | None,
+    end: datetime | None,
+    after: datetime | None,
+    limit: int | None,
+) -> dict[str, Any]:
+    court = lock_court(session, court_id)
+    if not court.active:
+        raise HTTPException(404, "Active court not found.")
+    now = clock(session)
+    query = (
+        _slot_quotes(now, available_only=True)
+        .where(Slot.court_id == court.id, *_available_slots(now, start, end))
+        .order_by(Slot.start_at, Slot.id)
+    )
+    if after is not None:
+        query = query.where(Slot.start_at > after)
+    if limit is not None:
+        query = query.limit(limit + 1)
+    rows = session.execute(query).all()
+    next_after = None
+    if limit is not None and len(rows) > limit:
+        rows = rows[:limit]
+        next_after = rows[-1][0].start_at
+    return {
+        "server_now": now,
+        "slots": [
+            _quoted_slot(slot, offer, code, now, persist_offer=True)
+            for slot, offer, _, code in rows
+        ],
+        "next_after": next_after,
+    }
+
+
+def _eligible_deals(
+    session: Session, now: datetime
+) -> list[tuple[Court, SlotOffer, dict[str, Any]]]:
+    query = (
+        _slot_quotes(now, available_only=True)
+        .add_columns(Court)
+        .where(
+            *_available_slots(now),
+            Slot.start_at <= now + timedelta(hours=24),
+            SlotOffer.price_vnd < Slot.price_vnd,
+        )
+        .order_by(Slot.court_id, Slot.start_at, Slot.id)
+        .execution_options(populate_existing=True)
+    )
+    deals = []
+    for slot, offer, _, code, court in session.execute(query):
+        row = _quoted_slot(slot, offer, code, now)
+        if row["offer"]["eligible"]:
+            deals.append((court, offer, row))
+    return deals
+
+
+def current_deals(session: Session, clock: Clock) -> list[dict[str, Any]]:
+    if not get_settings().slot_offers_enabled:
+        return []
+    deals = _eligible_deals(session, clock(session))
+    activating = {court.id for court, offer, _ in deals if offer.status == "SCHEDULED"}
+    if activating:
+        # Lock only the courts with offers to activate and recheck after waiting.
+        locked = set(
+            session.scalars(
+                select(Court.id)
+                .where(Court.id.in_(activating))
+                .order_by(Court.id)
+                .with_for_update()
+            )
+        )
+        deals = _eligible_deals(session, clock(session))
+        for court, offer, _ in deals:
+            if court.id in locked:
+                offer.status = "ACTIVE"
+    return [{"court": dump_court(court), "slot": row} for court, _, row in deals]

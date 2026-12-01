@@ -88,6 +88,31 @@ def test_automatic_window_fraction_equality_and_stale_review(race_data):
         assert session.get(Booking, booked["id"]).total_price_vnd == 200_000
 
 
+def test_public_deals_respect_fractional_window_and_maintenance(race_data):
+    data = race_data
+    offer = configure(data, lead=Decimal("0.5"))
+    applies_at = offer["applies_at"]
+    with Session(data["engine"]) as session, session.begin():
+        assert not courts.current_deals(
+            session, lambda _: applies_at - timedelta(microseconds=1)
+        )
+        [row] = courts.current_deals(session, lambda _: applies_at)
+        assert row["slot"]["offer"]["status"] == "ACTIVE"
+        assert row["slot"]["price_vnd"] == 80_000
+        slot = session.get(Slot, data["slots"][0])
+        owner = session.get(User, data["owner"])
+        courts.add_maintenance(
+            session,
+            owner,
+            data["court"],
+            {"start_at": slot.start_at, "end_at": slot.end_at},
+            clock=lambda _: applies_at,
+        )
+        assert not courts.current_deals(session, lambda _: applies_at)
+        [state] = offers.list_offers(session, owner, slot.id, lambda _: applies_at)
+        assert state["status"] == "ACTIVE" and not state["eligible"]
+
+
 @pytest.mark.parametrize(
     "lead",
     [Decimal(0), Decimal(-1), Decimal("24.001"), Decimal("NaN"), Decimal("Infinity")],

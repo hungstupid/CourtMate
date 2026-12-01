@@ -6,7 +6,7 @@ from uuid import uuid4
 import pytest
 from fastapi import HTTPException
 from pydantic import ValidationError
-from sqlalchemy import select
+from sqlalchemy import event, select
 
 from app.api.courts import CourtCreate, CourtPatch, SlotCreate, SlotPatch
 from app.core.auth import current_user
@@ -97,8 +97,8 @@ def test_court_api_rejects_invalid_fields_and_elevation(field, value):
         CourtCreate(**court_values(**{field: value}))
 
 
-def test_time_search_stops_after_first_eligible_slot(
-    db_session, api_client, graph, monkeypatch
+def test_time_search_and_preview_evaluate_availability_in_sql(
+    db_session, api_client, graph
 ):
     owner, _, _, court = graph
     first, second, third = courts.publish_batch(
@@ -106,21 +106,21 @@ def test_time_search_stops_after_first_eligible_slot(
     )
     first.blocked = True
     db_session.flush()
-    evaluated = []
-    actual_slot_state = courts.slot_state
+    queries = []
+    connection = db_session.connection()
 
-    def tracked_state(session, current_court, slot, now):
-        evaluated.append(slot.id)
-        return actual_slot_state(session, current_court, slot, now)
+    def record_query(conn, cursor, statement, parameters, context, executemany):
+        if statement.lstrip().startswith("SELECT"):
+            queries.append(statement)
 
-    monkeypatch.setattr(courts, "slot_state", tracked_state)
+    event.listen(connection, "before_cursor_execute", record_query)
     app.dependency_overrides[get_clock] = lambda: clock
     try:
         params = {"q": court.name, "start": first.start_at.isoformat()}
         response = api_client.get("/api/courts", params=params)
         assert response.status_code == 200
         assert [row["id"] for row in response.json()] == [str(court.id)]
-        assert evaluated == [first.id, second.id]
+        assert len(queries) == 1
 
         preview = api_client.get(f"/api/courts/{court.id}/preview", params=params)
         assert preview.status_code == 200
@@ -128,8 +128,32 @@ def test_time_search_stops_after_first_eligible_slot(
             str(second.id),
             str(third.id),
         ]
+
+        first_page = api_client.get(
+            f"/api/courts/{court.id}/preview", params={**params, "limit": 1}
+        ).json()
+        assert [row["id"] for row in first_page["slots"]] == [str(second.id)]
+        second_page = api_client.get(
+            f"/api/courts/{court.id}/preview",
+            params={**params, "limit": 1, "after": first_page["next_after"]},
+        ).json()
+        assert [row["id"] for row in second_page["slots"]] == [str(third.id)]
+        assert second_page["next_after"] is None
     finally:
+        event.remove(connection, "before_cursor_execute", record_query)
         app.dependency_overrides.pop(get_clock, None)
+
+
+def test_sport_options_are_distinct_and_include_only_active_courts(
+    db_session, api_client, graph
+):
+    owner, _, _, _ = graph
+    courts.create_court(db_session, owner, court_values(name="Another badminton court"))
+    courts.create_court(db_session, owner, court_values(sport="tennis"))
+    courts.create_court(db_session, owner, court_values(sport="football", active=False))
+    response = api_client.get("/api/courts/sports")
+    assert response.status_code == 200
+    assert response.json() == ["badminton", "tennis"]
 
 
 @pytest.mark.parametrize("value", [0, -1, 2.5, True, "100000"])

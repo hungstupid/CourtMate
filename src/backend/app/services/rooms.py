@@ -1,6 +1,8 @@
 """Open Play membership serialized by the source court's PostgreSQL row lock."""
 
+from collections import defaultdict
 from datetime import datetime
+from itertools import groupby
 from uuid import UUID
 
 from fastapi import HTTPException
@@ -79,14 +81,7 @@ def _closure_reason(room: Room, booking: Booking, now: datetime) -> str | None:
     return None
 
 
-def _estimate(session: Session, booking: Booking, count: int) -> int | None:
-    snapshots = list(
-        session.scalars(
-            select(BookingSlot)
-            .where(BookingSlot.booking_id == booking.id)
-            .order_by(BookingSlot.position)
-        )
-    )
+def _estimate(booking: Booking, count: int, snapshots: list[BookingSlot]) -> int | None:
     total = booking.total_price_vnd
     valid = (
         type(total) is int
@@ -113,24 +108,19 @@ def _estimate(session: Session, booking: Booking, count: int) -> int | None:
     return (2 * total + count) // (2 * count)
 
 
-def _serialize(
-    session: Session,
+def _summary(
     court: Court,
     booking: Booking,
     room: Room,
     now: datetime,
-    viewer_id: UUID | None = None,
+    count: int,
+    snapshots: list[BookingSlot],
 ) -> dict:
-    count = _member_count(session, room)
     reason = _closure_reason(room, booking, now)
-    room.closed_reason = reason
     status = "CLOSED" if reason else "FULL" if count >= room.capacity else "OPEN"
-    estimate = _estimate(session, booking, count)
-    session.flush()
+    estimate = _estimate(booking, count, snapshots)
     return {
         "id": room.id,
-        "booking_id": booking.id,
-        "organizer_id": room.organizer_id,
         "court_id": court.id,
         "court_name": court.name,
         "sport": court.sport,
@@ -142,23 +132,62 @@ def _serialize(
         "member_count": count,
         "remaining_places": max(0, room.capacity - count),
         "status": status,
-        "closed_reason": room.closed_reason,
-        "members": [
-            {
-                "display_name": member.display_name or None,
-                "is_organizer": member.id == room.organizer_id,
-                **({"is_self": member.id == viewer_id} if viewer_id else {}),
-            }
-            for member in session.scalars(
-                select(User)
-                .join(RoomMember, RoomMember.player_id == User.id)
-                .where(RoomMember.room_id == room.id)
-                .order_by(RoomMember.joined_at, User.id)
-            )
-        ],
+        "closed_reason": reason,
         "estimated_share_vnd": estimate,
         "estimate_status": "available" if estimate is not None else "unavailable",
         "created_at": room.created_at,
+    }
+
+
+def _roster_query():
+    return (
+        select(RoomMember.room_id, RoomMember.player_id, User.display_name)
+        .join(User, User.id == RoomMember.player_id)
+        .order_by(RoomMember.room_id, RoomMember.joined_at, User.id)
+    )
+
+
+def _member(
+    room: Room, player_id: UUID, display_name: str, viewer_id: UUID | None = None
+) -> dict:
+    result = {
+        "display_name": display_name or None,
+        "is_organizer": player_id == room.organizer_id,
+    }
+    if viewer_id is not None:
+        result["is_self"] = player_id == viewer_id
+    return result
+
+
+def _serialize(
+    session: Session,
+    court: Court,
+    booking: Booking,
+    room: Room,
+    now: datetime,
+    viewer_id: UUID | None = None,
+) -> dict:
+    members = [
+        _member(room, player_id, name, viewer_id)
+        for _, player_id, name in session.execute(
+            _roster_query().where(RoomMember.room_id == room.id)
+        )
+    ]
+    snapshots = list(
+        session.scalars(
+            select(BookingSlot)
+            .where(BookingSlot.booking_id == booking.id)
+            .order_by(BookingSlot.position)
+        )
+    )
+    result = _summary(court, booking, room, now, len(members), snapshots)
+    room.closed_reason = result["closed_reason"]
+    session.flush()
+    return {
+        **result,
+        "booking_id": booking.id,
+        "organizer_id": room.organizer_id,
+        "members": members,
     }
 
 
@@ -210,24 +239,59 @@ def room_detail(session: Session, room_id: UUID, clock: Clock = database_now) ->
 
 
 def list_rooms(
-    session: Session, clock: Clock = database_now, location: str = ""
+    session: Session,
+    clock: Clock = database_now,
+    location: str = "",
+    *,
+    summary: bool = False,
 ) -> list[dict]:
-    # Deterministic parent-first order also avoids opposite lock order between lists.
-    room_ids = list(
-        session.scalars(
-            select(Room.id)
-            .join(Booking, Booking.id == Room.booking_id)
-            .join(Court, Court.id == Booking.court_id)
-            .where(
-                or_(
-                    Court.address.icontains(location.strip(), autoescape=True),
-                    Court.area.icontains(location.strip(), autoescape=True),
-                )
-            )
-            .order_by(Booking.court_id, Booking.id, Room.id)
-        )
+    scope = (
+        select(Room, Booking, Court)
+        .join(Booking, Booking.id == Room.booking_id)
+        .join(Court, Court.id == Booking.court_id)
     )
-    return [room_detail(session, room_id, clock) for room_id in room_ids]
+    if location := location.strip():
+        scope = scope.where(
+            or_(
+                Court.address.icontains(location, autoescape=True),
+                Court.area.icontains(location, autoescape=True),
+            )
+        )
+    now = clock(session)
+    member_count = (
+        select(func.count())
+        .where(RoomMember.room_id == Room.id)
+        .correlate(Room)
+        .scalar_subquery()
+    )
+    rows = session.execute(
+        scope.add_columns(BookingSlot, member_count)
+        .outerjoin(BookingSlot, BookingSlot.booking_id == Booking.id)
+        .order_by(Booking.court_id, Booking.id, Room.id, BookingSlot.position)
+    )
+    rosters = defaultdict(list)
+    if not summary:
+        for room_id, player_id, name in session.execute(
+            _roster_query().where(
+                RoomMember.room_id.in_(scope.with_only_columns(Room.id))
+            )
+        ):
+            rosters[room_id].append((player_id, name))
+    results = []
+    for room_id, group in groupby(rows, key=lambda row: row[0].id):
+        entries = list(group)
+        room, booking, court, _, count = entries[0]
+        snapshots = [row[3] for row in entries if row[3] is not None]
+        roster = rosters[room_id]
+        result = _summary(
+            court, booking, room, now, count if summary else len(roster), snapshots
+        )
+        if not summary:
+            result["members"] = [
+                _member(room, player_id, name) for player_id, name in roster
+            ]
+        results.append(result)
+    return results
 
 
 def join_room(

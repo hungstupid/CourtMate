@@ -235,6 +235,25 @@ def confirm_operation(race_data, player_id, slot_ids, quote):
     return execute
 
 
+def test_concurrent_confirmations_keep_quotes_for_disjoint_slots(race_data):
+    operations = []
+    for player_id, slot_id in zip(
+        race_data["players"][:2], race_data["slots"][:2], strict=True
+    ):
+        selection = [slot_id]
+        quote = quote_for(race_data, player_id, selection)
+        operations.append(confirm_operation(race_data, player_id, selection, quote))
+
+    assert all(result["ok"] for result in contended(race_data, operations))
+    with Session(race_data["engine"]) as session:
+        claimed = session.scalars(
+            select(SlotClaim.slot_id).where(
+                SlotClaim.slot_id.in_(race_data["slots"][:2])
+            )
+        ).all()
+        assert set(claimed) == set(race_data["slots"][:2])
+
+
 def test_ten_real_connections_confirm_only_one_whole_overlapping_booking(race_data):
     slots = race_data["slots"]
     selections = [

@@ -19,6 +19,8 @@ make migrate
 
 `make setup` uses the committed npm/uv lockfiles and generates a random local database password. It creates ignored `.env` files or appends missing keys without replacing existing values. Do not copy placeholder password examples over these generated files. Python 3.12 is selected by uv; keep system Python unchanged.
 
+If you run PostgreSQL directly, create the runtime and test databases with UTF-8 encoding and a locale that handles Unicode case matching, such as `en_US.UTF-8` on macOS. Check with `SELECT lower('Thủ Đức') = lower('thủ đức');` and expect `true`.
+
 Use three terminals at the root:
 
 ```bash

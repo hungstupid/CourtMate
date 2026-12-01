@@ -37,7 +37,6 @@ def _quote(player: User, court: Court, slots: list[Slot], prices: dict) -> str:
     value = {
         "player": str(player.id),
         "court": str(court.id),
-        "court_version": court.version,
         "slots": [
             {
                 "id": str(slot.id),
@@ -230,8 +229,6 @@ def confirm_booking(
             "The quote changed. Review and explicitly accept the current prices.",
             review=jsonable_encoder(review),
         )
-    # Availability changes invalidate old reviews, including a delayed retry
-    # arriving after this booking has subsequently been cancelled.
     court.version += 1
     booking = Booking(
         court_id=court.id,
@@ -256,6 +253,9 @@ def confirm_booking(
                 slot_version=slot.version,
             )
         )
+        # Keep the accepted revision in the snapshot and invalidate reviews of
+        # this slot when its availability changes.
+        slot.version += 1
     session.flush()
     session.add_all(SlotClaim(slot_id=slot.id, booking_id=booking.id) for slot in slots)
     session.flush()
@@ -335,12 +335,18 @@ def cancel_booking(
     booking.status = "CANCELLED"
     booking.cancelled_at = now
     court.version += 1
+    slots = session.scalars(
+        select(Slot)
+        .join(BookingSlot, BookingSlot.slot_id == Slot.id)
+        .where(BookingSlot.booking_id == booking.id)
+        .execution_options(populate_existing=True)
+    ).all()
+    for slot in slots:
+        slot.version += 1
     session.execute(delete(SlotClaim).where(SlotClaim.booking_id == booking.id))
     session.flush()
-    for slot_id in session.scalars(
-        select(BookingSlot.slot_id).where(BookingSlot.booking_id == booking.id)
-    ):
-        offers.current(session, court, session.get(Slot, slot_id), now)
+    for slot in slots:
+        offers.current(session, court, slot, now)
     return _serialize(session, booking, now)
 
 

@@ -26,6 +26,8 @@ import {
 import { useResource } from '../lib/use-resource'
 import type { Booking, Court, Hours, Maintenance, Slot } from '../lib/types'
 
+type OwnerSlot = Slot & { booking_id?: string | null }
+
 type Draft = {
   key: number
   start_at: string
@@ -752,14 +754,19 @@ function BatchEditor({
 }
 
 function DailySchedule({ court, day }: { court: Court; day: string }) {
-  const slots = useResource<Slot[]>(
+  const slots = useResource<OwnerSlot[]>(
     `/api/owner/courts/${court.id}/slots?date=${day}`
   )
   const hours = useResource<Hours[]>(`/api/owner/courts/${court.id}/hours`)
   const maintenance = useResource<Maintenance[]>(
     `/api/owner/courts/${court.id}/maintenance?date=${day}`
   )
-  const bookings = useResource<Booking[]>('/api/owner/bookings')
+  const needsLegacyBookings = slots.data?.some(
+    (slot) => slot.status === 'BOOKED' && slot.booking_id === undefined
+  )
+  const legacyBookings = useResource<Booking[]>(
+    needsLegacyBookings ? '/api/owner/bookings' : null
+  )
   const [editor, setEditor] = useState<
     'hours' | 'slot' | 'maintenance' | 'batch' | null
   >(null)
@@ -772,7 +779,7 @@ function DailySchedule({ court, day }: { court: Court; day: string }) {
     slots.reload()
     hours.reload()
     maintenance.reload()
-    bookings.reload()
+    if (needsLegacyBookings) legacyBookings.reload()
   }
   const weekday = (new Date(`${day}T12:00:00+07:00`).getUTCDay() + 6) % 7
   const window = hours.data?.find((row) => row.weekday === weekday)
@@ -816,7 +823,7 @@ function DailySchedule({ court, day }: { court: Court; day: string }) {
     }
   }
   const rows: (
-    (Slot & { kind: 'slot' }) | (Maintenance & { kind: 'maintenance' | 'gap' })
+    (OwnerSlot & { kind: 'slot' }) | (Maintenance & { kind: 'maintenance' | 'gap' })
   )[] = [
     ...(slots.data || []).map((slot) => ({ ...slot, kind: 'slot' as const })),
     ...(maintenance.data || []).map((row) => ({
@@ -900,13 +907,14 @@ function DailySchedule({ court, day }: { court: Court; day: string }) {
             >
               {rows.map((row) => {
                 const slot = row.kind === 'slot' ? row : null
-                const booking =
+                const bookingId =
                   slot &&
-                  bookings.data?.find(
-                    (booking) =>
-                      booking.status === 'CONFIRMED' &&
-                      booking.slots.some((value) => value.slot_id === slot.id)
-                  )
+                  (slot.booking_id ??
+                    legacyBookings.data?.find(
+                      (booking) =>
+                        booking.status === 'CONFIRMED' &&
+                        booking.slots.some((value) => value.slot_id === slot.id)
+                    )?.id)
                 return (
                   <div
                     className={`calendar-row ${row.kind}`}
@@ -927,7 +935,7 @@ function DailySchedule({ court, day }: { court: Court; day: string }) {
                     />
                     <span>{slot ? money(slot.price_vnd) : '—'}</span>
                     <span className="muted">
-                      {booking
+                      {bookingId
                         ? 'Booking đã xác nhận · Khóa giờ và giá'
                         : row.kind === 'maintenance'
                           ? 'Bảo trì · Không nhận booking'
@@ -938,10 +946,10 @@ function DailySchedule({ court, day }: { court: Court; day: string }) {
                               : 'Slot của sân'}
                     </span>
                     <div className="actions">
-                      {booking ? (
+                      {bookingId ? (
                         <Link
                           className="button ghost"
-                          to={`/owner/bookings/${booking.id}`}
+                          to={`/owner/bookings/${bookingId}`}
                         >
                           Xem booking
                         </Link>
