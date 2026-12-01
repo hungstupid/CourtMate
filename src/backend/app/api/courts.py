@@ -17,8 +17,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.core.auth import require_owner
-from app.core.settings import get_settings
-from app.db.models import Court, MaintenanceBlock, OperatingHours, Slot, User
+from app.db.models import Court, MaintenanceBlock, OperatingHours, User
 from app.db.session import get_session
 from app.services import courts
 from app.services.common import (
@@ -26,7 +25,6 @@ from app.services.common import (
     Clock,
     get_clock,
     lock_court,
-    playing_day_bounds,
 )
 
 router = APIRouter(prefix="/api", tags=["courts and availability"])
@@ -177,7 +175,6 @@ def list_courts(
 ):
     if start is not None and end is not None and end <= start:
         raise HTTPException(422, "End must be later than start.")
-    now = clock(session)
     query = select(Court).where(Court.active.is_(True))
     if q and q.strip():
         # Treat wildcard characters as literal court-name input.
@@ -191,13 +188,22 @@ def list_courts(
                 Court.address.icontains(area.strip(), autoescape=True),
             )
         )
+    if start is not None or end is not None:
+        query = query.where(courts.has_available_slot(clock(session), start, end))
     return [
         courts.dump_court(court)
         for court in session.scalars(query.order_by(Court.name, Court.id))
-        if (start is None and end is None)
-        or next(courts.matching_slots(session, court, now, start, end), None)
-        is not None
     ]
+
+
+@router.get("/courts/sports", response_model=list[str])
+def court_sports(session: Database):
+    return session.scalars(
+        select(Court.sport)
+        .where(Court.active.is_(True))
+        .distinct()
+        .order_by(Court.sport)
+    ).all()
 
 
 @router.get("/courts/{court_id}", response_model=CourtResponse)
@@ -313,13 +319,7 @@ def owner_slots(
     day: Annotated[date | None, Query(alias="date")] = None,
 ) -> list[dict[str, Any]]:
     court = lock_court(session, court_id, owner=owner)
-    now = clock(session)
-    query = select(Slot).where(Slot.court_id == court.id)
-    if day is not None:
-        lower, upper = playing_day_bounds(day)
-        query = query.where(Slot.start_at >= lower, Slot.start_at < upper)
-    rows = session.scalars(query.order_by(Slot.start_at, Slot.id))
-    return [courts.quoted_slot(session, court, slot, now) for slot in rows]
+    return courts.schedule_slots(session, court, clock(session), day, owner_view=True)
 
 
 @router.patch("/owner/slots/{slot_id}", response_model=SlotResponse)
@@ -399,20 +399,12 @@ def preview(
     clock: ServerClock,
     start: AwareDatetime | None = None,
     end: AwareDatetime | None = None,
+    after: AwareDatetime | None = None,
+    limit: Annotated[int | None, Query(ge=1, le=100)] = None,
 ):
     if start is not None and end is not None and end <= start:
         raise HTTPException(422, "End must be later than start.")
-    court = lock_court(session, court_id)
-    if not court.active:
-        raise HTTPException(404, "Active court not found.")
-    now = clock(session)
-    return {
-        "server_now": now,
-        "slots": [
-            courts.quoted_slot(session, court, slot, now)
-            for slot in courts.matching_slots(session, court, now, start, end)
-        ],
-    }
+    return courts.preview_slots(session, court_id, clock, start, end, after, limit)
 
 
 class SlotBatch(Input):
@@ -441,21 +433,4 @@ def batch(
 
 @router.get("/deals")
 def current_deals(session: Database, clock: ServerClock):
-    from app.db.models import SlotOffer
-
-    if not get_settings().slot_offers_enabled:
-        return []
-    ids = session.execute(
-        select(Slot.court_id, Slot.id)
-        .join(SlotOffer, SlotOffer.slot_id == Slot.id)
-        .where(SlotOffer.status.in_(["SCHEDULED", "ACTIVE"]))
-        .order_by(Slot.court_id, Slot.start_at, Slot.id)
-    ).all()
-    results = []
-    for court_id, slot_id in ids:
-        court = lock_court(session, court_id)
-        slot = session.get(Slot, slot_id, populate_existing=True)
-        row = courts.quoted_slot(session, court, slot, clock(session))
-        if row["offer"] and row["offer"]["eligible"]:
-            results.append({"court": courts.dump_court(court), "slot": row})
-    return results
+    return courts.current_deals(session, clock)

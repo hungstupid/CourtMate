@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { apiRequest } from './api'
+import { ApiError, apiRequest } from './api'
 
 export function useResource<T>(path: string | null, authenticated = true) {
   const [version, setVersion] = useState(0)
@@ -8,6 +8,7 @@ export function useResource<T>(path: string | null, authenticated = true) {
     key: string
     data: T | null
     error: string
+    errorStatus?: number
   }>({ key: '', data: null, error: '' })
   useEffect(() => {
     if (!path) return
@@ -23,6 +24,7 @@ export function useResource<T>(path: string | null, authenticated = true) {
             data: null,
             error:
               error instanceof Error ? error.message : 'Không thể tải dữ liệu.',
+            errorStatus: error instanceof ApiError ? error.status : undefined,
           })
       })
     return () => controller.abort()
@@ -30,6 +32,7 @@ export function useResource<T>(path: string | null, authenticated = true) {
   return {
     data: state.key === key ? state.data : null,
     error: state.key === key ? state.error : '',
+    errorStatus: state.key === key ? state.errorStatus : undefined,
     loading: Boolean(path) && state.key !== key,
     reload: () => setVersion((value) => value + 1),
   }

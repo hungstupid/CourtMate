@@ -110,7 +110,7 @@ export function SlotsPage() {
   const [error, setError] = useState('')
   const [review, setReview] = useState<Review | null>(null)
   const [busy, setBusy] = useState(false)
-  const [repriced, setRepriced] = useState(false)
+  const [quoteChange, setQuoteChange] = useState<'price' | 'review' | null>(null)
   const session = useSession()
   const navigate = useNavigate()
   const chosen = (availability.data?.slots || [])
@@ -164,7 +164,7 @@ export function SlotsPage() {
   async function getReview() {
     setBusy(true)
     setError('')
-    setRepriced(false)
+    setQuoteChange(null)
     try {
       setReview(
         await apiRequest<Review>('/api/bookings/review', {
@@ -199,10 +199,14 @@ export function SlotsPage() {
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Không thể xác nhận booking.')
       if (e instanceof ApiError && e.code === 'QUOTE_CHANGED' && e.review) {
+        const refreshed = e.review
+        const priceChanged = refreshed.slots.some(
+          (slot, index) => slot.price_vnd !== review.slots[index]?.price_vnd
+        )
         setError('')
-        setReview(e.review)
-        setSelected(e.review.slot_ids)
-        setRepriced(true)
+        setReview(refreshed)
+        setSelected(refreshed.slot_ids)
+        setQuoteChange(priceChanged ? 'price' : 'review')
         availability.reload()
       } else if (
         e instanceof ApiError &&
@@ -353,11 +357,15 @@ export function SlotsPage() {
             if (!busy) setReview(null)
           }}
         >
-          {repriced && (
+          {quoteChange && (
             <div className="notice warning" role="status">
-              <h3>Giá đã thay đổi · Chưa có booking được tạo</h3>
+              <h3>
+                {quoteChange === 'price'
+                  ? 'Giá đã thay đổi · Chưa có booking được tạo'
+                  : 'Cần xác nhận lại · Chưa có booking được tạo'}
+              </h3>
               <p>
-                Xem lại từng slot và tổng mới. Chỉ đặt khi bạn xác nhận lại.
+                Xem lại từng slot và tổng tiền. Chỉ đặt khi bạn xác nhận lại.
               </p>
             </div>
           )}
@@ -402,7 +410,7 @@ export function SlotsPage() {
             <button disabled={busy} onClick={() => void confirm()}>
               {busy
                 ? 'Đang xác nhận…'
-                : repriced
+                : quoteChange === 'price'
                   ? 'Xác nhận lại giá mới'
                   : 'Xác nhận đặt sân'}
             </button>

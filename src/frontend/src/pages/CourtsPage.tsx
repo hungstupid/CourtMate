@@ -24,17 +24,23 @@ function SlotPreview({
   bounds: URLSearchParams
   onClose: () => void
 }) {
+  const [pageCursors, setPageCursors] = useState<string[]>([])
+  const after = pageCursors.at(-1)
   const query = new URLSearchParams()
   for (const key of ['start', 'end'])
     if (bounds.get(key)) query.set(key, toInstant(bounds.get(key)!))
-  const resource = useResource<{ slots: Slot[] }>(
+  const filteredByTime = query.size > 0
+  query.set('limit', '24')
+  if (after) query.set('after', after)
+  const resource = useResource<{ slots: Slot[]; next_after: string | null }>(
     `/api/courts/${court.id}/preview?${query}`,
     false
   )
+  const nextAfter = resource.data?.next_after
   return (
     <Modal title={`Slot · ${court.name}`} onClose={onClose}>
       <p className="muted">
-        {query.size
+        {filteredByTime
           ? 'Các slot trống trong khoảng đã lọc.'
           : 'Các slot trống sắp tới, theo thứ tự thời gian.'}{' '}
         Chỉ giữ sân khi xác nhận thành công.
@@ -63,6 +69,26 @@ function SlotPreview({
         <Empty title="Không có slot trống phù hợp">
           Thử một ngày khác hoặc mở toàn bộ lịch sân.
         </Empty>
+      )}
+      {(pageCursors.length > 0 || nextAfter) && (
+        <div className="actions">
+          <button
+            className="secondary"
+            disabled={pageCursors.length === 0 || resource.loading}
+            onClick={() => setPageCursors((pages) => pages.slice(0, -1))}
+          >
+            Trang trước
+          </button>
+          <button
+            className="secondary"
+            disabled={!nextAfter}
+            onClick={() => {
+              if (nextAfter) setPageCursors((pages) => [...pages, nextAfter])
+            }}
+          >
+            Trang sau
+          </button>
+        </div>
       )}
       <Link className="button secondary full" to={`/courts/${court.id}/slots`}>
         Xem lịch sân đầy đủ
@@ -96,8 +122,24 @@ export function CourtsPage() {
   const apiParams = new URLSearchParams(params)
   for (const key of ['start', 'end'])
     if (apiParams.get(key)) apiParams.set(key, toInstant(apiParams.get(key)!))
-  const resource = useResource<Court[]>(`/api/courts?${apiParams}`, false)
-  const sports = useResource<Court[]>('/api/courts', false)
+  const filtered = apiParams.size > 0
+  const resource = useResource<Court[]>(
+    filtered ? `/api/courts?${apiParams}` : '/api/courts',
+    false
+  )
+  const sports = useResource<string[]>(
+    filtered ? '/api/courts/sports' : null,
+    false
+  )
+  // The frontend can finish deploying before the dedicated API route does.
+  const legacyCatalogue = useResource<Court[]>(
+    sports.errorStatus === 404 || sports.errorStatus === 422 ? '/api/courts' : null,
+    false
+  )
+  const courtsForSports = legacyCatalogue.data ?? resource.data
+  const sportOptions = [
+    ...new Set(sports.data ?? courtsForSports?.map((court) => court.sport)),
+  ].sort()
   function apply(event?: FormSubmit) {
     event?.preventDefault()
     if (start && end && end <= start) {
@@ -175,9 +217,7 @@ export function CourtsPage() {
           <SportSelect
             value={sport}
             onChange={setSport}
-            sports={[
-              ...new Set((sports.data || []).map((court) => court.sport)),
-            ].sort()}
+            sports={sportOptions}
           />
           <Field
             label="Địa chỉ hoặc khu vực"
@@ -292,6 +332,7 @@ export function CourtsPage() {
       )}
       {preview && (
         <SlotPreview
+          key={`${preview.id}:${params}`}
           court={preview}
           bounds={params}
           onClose={() => setPreview(null)}

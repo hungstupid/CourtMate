@@ -4,8 +4,9 @@ from uuid import UUID
 from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException
-from sqlalchemy import func, select
+from sqlalchemy import case, func, literal_column, or_, select
 from sqlalchemy.orm import Session
+from sqlalchemy.sql.elements import ColumnElement
 
 from app.db.models import (
     Booking,
@@ -103,45 +104,66 @@ def in_hours(session: Session, court: Court, start: datetime, end: datetime) -> 
     ) <= start and end <= midnight + timedelta(minutes=window.closes_minute)
 
 
-def slot_state(session: Session, court: Court, slot: Slot, now: datetime) -> str:
-    return slot_state_and_reason(session, court, slot, now)[0]
-
-
-def slot_state_and_reason(
-    session: Session, court: Court, slot: Slot, now: datetime
-) -> tuple[str, str | None]:
-    occupied = session.get(SlotClaim, slot.id)
-    conflict = session.scalar(
-        select(Booking.id)
+def slot_state_code(now: datetime) -> ColumnElement[str]:
+    """Evaluate a persisted slot in a query with Slot and its Court in scope."""
+    claimed = select(1).where(SlotClaim.slot_id == Slot.id).correlate(Slot).exists()
+    booked = (
+        select(1)
         .where(
-            Booking.court_id == court.id,
+            Booking.court_id == Slot.court_id,
             Booking.status == "CONFIRMED",
-            Booking.start_at < slot.end_at,
-            Booking.end_at > slot.start_at,
+            Booking.start_at < Slot.end_at,
+            Booking.end_at > Slot.start_at,
         )
-        .limit(1)
+        .correlate(Slot)
+        .exists()
     )
-    if occupied or conflict:
-        return "BOOKED", None
-    maintenance = session.scalar(
-        select(MaintenanceBlock.id)
+    maintenance = (
+        select(1)
         .where(
-            MaintenanceBlock.court_id == court.id,
-            MaintenanceBlock.start_at < slot.end_at,
-            MaintenanceBlock.end_at > slot.start_at,
+            MaintenanceBlock.court_id == Slot.court_id,
+            MaintenanceBlock.start_at < Slot.end_at,
+            MaintenanceBlock.end_at > Slot.start_at,
         )
-        .limit(1)
+        .correlate(Slot)
+        .exists()
     )
-    if maintenance:
-        return "BLOCKED", "MAINTENANCE"
-    if slot.blocked:
-        return "BLOCKED", "OWNER_BLOCKED"
-    if not court.active:
-        return "UNAVAILABLE", "COURT_INACTIVE"
-    if not slot.published:
-        return "UNAVAILABLE", "UNPUBLISHED"
-    if slot.start_at <= now:
-        return "UNAVAILABLE", "STARTED"
-    if not in_hours(session, court, slot.start_at, slot.end_at):
-        return "UNAVAILABLE", "OUTSIDE_HOURS"
-    return "AVAILABLE", None
+    local_start = func.timezone(str(LOCAL_TZ), Slot.start_at)
+    local_end = func.timezone(str(LOCAL_TZ), Slot.end_at)
+    midnight = func.date_trunc("day", local_start)
+    minute = literal_column("INTERVAL '1 minute'")
+    within_hours = (
+        select(1)
+        .where(
+            OperatingHours.court_id == Slot.court_id,
+            OperatingHours.weekday == func.extract("isodow", local_start) - 1,
+            local_start >= midnight + OperatingHours.opens_minute * minute,
+            local_end <= midnight + OperatingHours.closes_minute * minute,
+        )
+        .correlate(Slot)
+        .exists()
+    )
+    return case(
+        (or_(claimed, booked), "BOOKED"),
+        (maintenance, "MAINTENANCE"),
+        (Slot.blocked.is_(True), "OWNER_BLOCKED"),
+        (Court.active.is_(False), "COURT_INACTIVE"),
+        (Slot.published.is_(False), "UNPUBLISHED"),
+        (Slot.start_at <= now, "STARTED"),
+        (~within_hours, "OUTSIDE_HOURS"),
+        else_="AVAILABLE",
+    )
+
+
+def slot_state(session: Session, court: Court, slot: Slot, now: datetime) -> str:
+    code = session.scalar(
+        select(slot_state_code(now))
+        .select_from(Slot)
+        .join(Court, Court.id == Slot.court_id)
+        .where(Slot.id == slot.id, Court.id == court.id)
+    )
+    if code in {"MAINTENANCE", "OWNER_BLOCKED"}:
+        return "BLOCKED"
+    if code in {"BOOKED", "AVAILABLE"}:
+        return code
+    return "UNAVAILABLE"

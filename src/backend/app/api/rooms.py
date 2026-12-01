@@ -40,8 +40,9 @@ def listing(
     session: Database,
     clock: ServerClock,
     location: Annotated[str, Query(max_length=300)] = "",
+    summary: bool = False,
 ):
-    return rooms.list_rooms(session, clock, location)
+    return rooms.list_rooms(session, clock, location, summary=summary)
 
 
 @router.get("/rooms/{room_id}")

@@ -27,7 +27,12 @@ export function RoomsPage() {
     window.addEventListener('popstate', restore)
     return () => window.removeEventListener('popstate', restore)
   }, [])
-  const resource = useResource<Room[]>(`/api/rooms?${params}`, false)
+  const query = new URLSearchParams(params)
+  query.set('summary', 'true')
+  const resource = useResource<Omit<Room, 'members'>[]>(
+    `/api/rooms?${query}`,
+    false
+  )
   return (
     <>
       <PageHeading title="Tìm một trận gần bạn">

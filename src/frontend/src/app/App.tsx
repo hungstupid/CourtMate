@@ -19,10 +19,25 @@ import { CourtsPage } from '../pages/CourtsPage'
 import { CourtPage, SlotsPage } from '../pages/CourtPage'
 import { BookingsPage, BookingPage } from '../pages/BookingsPage'
 import { RoomsPage, RoomPage } from '../pages/RoomsPage'
-import { OwnerPage, CourtEditPage } from '../pages/OwnerPage'
-import { SchedulePage } from '../pages/SchedulePage'
-import { DealsPage, OffersPage } from '../pages/OffersPage'
+import { DealsPage } from '../pages/DealsPage'
 import { ProfilePage } from '../pages/ProfilePage'
+
+const OwnerPage = lazy(() =>
+  import('../pages/OwnerPage').then(({ OwnerPage }) => ({ default: OwnerPage }))
+)
+const CourtEditPage = lazy(() =>
+  import('../pages/OwnerPage').then(({ CourtEditPage }) => ({
+    default: CourtEditPage,
+  }))
+)
+const SchedulePage = lazy(() =>
+  import('../pages/SchedulePage').then(({ SchedulePage }) => ({
+    default: SchedulePage,
+  }))
+)
+const OffersPage = lazy(() =>
+  import('../pages/OffersPage').then(({ OffersPage }) => ({ default: OffersPage }))
+)
 const DevelopmentPage = import.meta.env.DEV
   ? lazy(() =>
       import('../pages/DevelopmentPage').then(({ DevelopmentPage }) => ({
@@ -62,7 +77,7 @@ function Protected({
         }
       />
     )
-  return children
+  return <Suspense fallback={<Loading />}>{children}</Suspense>
 }
 
 function Shell() {

@@ -11,9 +11,11 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.api.bookings import Confirmation, Selection
+from app.core.auth import current_user
 from app.db.models import Booking, BookingSlot, SlotClaim, User
+from app.main import app
 from app.services import bookings, courts
-from app.services.common import playing_date
+from app.services.common import get_clock, playing_date
 
 NOW = datetime(2035, 1, 1, tzinfo=UTC)
 START = NOW + timedelta(days=1, hours=3)
@@ -330,8 +332,9 @@ def test_cancelled_booking_confirmation_retry_requires_new_review(booking_data):
     original = bookings.confirm_booking(
         d.session, d.player, [slot.id], old_review["quote"], fixed_clock
     )
+    assert original["slots"][0]["slot_version"] == old_review["slots"][0]["version"]
     bookings.cancel_booking(d.session, d.player, original["id"], fixed_clock)
-    version = d.court.version
+    version = slot.version
     with pytest.raises(HTTPException) as error:
         bookings.confirm_booking(
             d.session, d.player, [slot.id], old_review["quote"], fixed_clock
@@ -340,11 +343,59 @@ def test_cancelled_booking_confirmation_retry_requires_new_review(booking_data):
     assert error.value.detail["code"] == "QUOTE_CHANGED"
     assert count(d.session, Booking) == count(d.session, BookingSlot) == 1
     assert count(d.session, SlotClaim) == 0
-    assert d.court.version == version
+    assert slot.version == version
     fresh = confirm(d, [slot])
     assert fresh["id"] != original["id"]
     assert count(d.session, Booking) == 2
     assert count(d.session, SlotClaim) == 1
+
+
+def test_hours_change_preserves_ongoing_booking_and_ignores_finished_booking(
+    booking_data,
+):
+    d = booking_data
+    slot = publish(d)
+    original = confirm(d, [slot])
+    windows = [
+        {
+            "weekday": playing_date(slot.start_at).weekday(),
+            "opens_minute": 12 * 60,
+            "closes_minute": 1440,
+        }
+    ]
+    with pytest.raises(HTTPException, match="409"):
+        courts.replace_hours(
+            d.session,
+            d.owner,
+            d.court.id,
+            windows,
+            clock=lambda _: slot.end_at - timedelta(microseconds=1),
+        )
+    result = courts.replace_hours(
+        d.session, d.owner, d.court.id, windows, clock=lambda _: slot.end_at
+    )
+    assert result[0].opens_minute == 12 * 60
+    assert d.session.get(SlotClaim, slot.id).booking_id == original["id"]
+    assert d.session.get(Booking, original["id"]).status == "CONFIRMED"
+
+
+def test_only_owned_schedule_exposes_the_active_booking_link(booking_data, api_client):
+    d = booking_data
+    slot = publish(d)
+    booking = confirm(d, [slot])
+    day = playing_date(slot.start_at).isoformat()
+    owned = f"/api/owner/courts/{d.court.id}/slots?date={day}"
+    public = f"/api/courts/{d.court.id}/availability?date={day}"
+    app.dependency_overrides[get_clock] = lambda: fixed_clock
+    app.dependency_overrides[current_user] = lambda: d.owner
+    assert api_client.get(owned).json()[0]["booking_id"] == str(booking["id"])
+    assert "booking_id" not in api_client.get(public).json()["slots"][0]
+
+    app.dependency_overrides[current_user] = lambda: d.other_owner
+    assert api_client.get(owned).status_code == 403
+    app.dependency_overrides[current_user] = lambda: d.owner
+    bookings.cancel_booking(d.session, d.player, booking["id"], fixed_clock)
+    assert api_client.get(owned).json()[0]["booking_id"] is None
 
 
 def test_history_is_ten_newest_and_only_current_players_bookings(booking_data):
