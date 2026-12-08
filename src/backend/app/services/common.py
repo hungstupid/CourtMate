@@ -19,7 +19,26 @@ from app.db.models import (
 )
 
 LOCAL_TZ = ZoneInfo("Asia/Ho_Chi_Minh")
+FIRST_PLAYING_DAY = date(2000, 1, 1)
+LAST_PLAYING_DAY = date(2099, 12, 31)
+_FIRST_INSTANT = datetime.combine(FIRST_PLAYING_DAY, datetime.min.time(), LOCAL_TZ)
+_CLOSING_INSTANT = datetime.combine(
+    LAST_PLAYING_DAY + timedelta(days=1), datetime.min.time(), LOCAL_TZ
+)
 Clock = Callable[[Session], datetime]
+
+
+def supported_day(day: date) -> date:
+    if not FIRST_PLAYING_DAY <= day <= LAST_PLAYING_DAY:
+        raise ValueError("Use a playing date between 2000-01-01 and 2099-12-31.")
+    return day
+
+
+def supported_instant(value: datetime) -> datetime:
+    # The final playing day can have a slot that ends at the following midnight.
+    if not _FIRST_INSTANT <= value <= _CLOSING_INSTANT:
+        raise ValueError("Use Vietnam time between 2000-01-01 and 2100-01-01 00:00.")
+    return value
 
 
 def fail(code: str, message: str, status: int = 409, **details) -> None:
@@ -59,6 +78,10 @@ def playing_date(start: datetime) -> date:
 
 
 def playing_day_bounds(day: date) -> tuple[datetime, datetime]:
+    try:
+        supported_day(day)
+    except ValueError as error:
+        fail("DATE_OUT_OF_RANGE", str(error), 422)
     lower = datetime.combine(day, datetime.min.time(), LOCAL_TZ)
     return lower, lower + timedelta(days=1)
 
@@ -73,6 +96,11 @@ def validate_interval(
         or end.utcoffset() is None
     ):
         fail("timezone_required", "Use timezone-aware start/end timestamps.", 422)
+    try:
+        supported_instant(start)
+        supported_instant(end)
+    except ValueError as error:
+        fail("DATE_OUT_OF_RANGE", str(error), 422)
     start, end = start.astimezone(UTC), end.astimezone(UTC)
     if end <= start:
         fail("invalid_interval", "End must be later than start.", 422)

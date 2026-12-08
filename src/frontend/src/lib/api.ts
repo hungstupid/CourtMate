@@ -65,9 +65,13 @@ export async function apiRequest<T>(
   const combined = signal ? AbortSignal.any([signal, timeout]) : timeout
   const headers = new Headers(init.headers)
   if (body !== undefined) headers.set('Content-Type', 'application/json')
+  const user = authenticated ? firebaseAuth?.currentUser : null
+  const expireSession = () => {
+    if (user && firebaseAuth?.currentUser === user && !combined.aborted)
+      window.dispatchEvent(new Event('courtmate:session-expired'))
+  }
   try {
     if (authenticated) {
-      const user = firebaseAuth?.currentUser
       if (!user) throw new ApiError(401, 'Vui lòng đăng nhập để tiếp tục.')
       const token = await abortable(user.getIdToken(), combined)
       headers.set('Authorization', `Bearer ${token}`)
@@ -117,6 +121,8 @@ export async function apiRequest<T>(
           'Số người mới không đáp ứng sức chứa của một phòng Open Play hiện có.',
         BOOKING_PROTECTED:
           'Khung giờ đã có lượt đặt xác nhận; không thể thay đổi giờ và giá đã được bảo vệ.',
+        MAINTENANCE_PREVIEW_CHANGED:
+          'Lịch trong khoảng này đã thay đổi. Tải lại ảnh hưởng trước khi xác nhận bảo trì.',
         BATCH_OVERLAP:
           'Các dòng nháp bị trùng giờ. Chỉnh lại thời gian; chưa có slot nào được công bố.',
         SLOT_OVERLAP:
@@ -133,8 +139,9 @@ export async function apiRequest<T>(
           'Trạng thái ưu đãi đã thay đổi. Làm mới và xác nhận thao tác phù hợp.',
         INVALID_OFFER_PRICE:
           'Giá ưu đãi phải là số nguyên dương và thấp hơn giá thường.',
-        CANCELLATION_NOT_ALLOWED:
-          'Chỉ có thể hủy lượt đặt đã xác nhận trước giờ chơi ít nhất 6 giờ.',
+        CANCELLATION_TOO_LATE:
+          'Đã qua hạn hủy. Cần hủy trước giờ chơi ít nhất 6 giờ.',
+        BOOKING_ALREADY_CANCELLED: 'Lượt đặt này đã được hủy.',
       }
       const error = new ApiError(
         response.status,
@@ -183,8 +190,7 @@ export async function apiRequest<T>(
       : ((await response.json()) as T)
   } catch (error) {
     if (error instanceof ApiError) {
-      if (authenticated && error.status === 401)
-        window.dispatchEvent(new Event('courtmate:session-expired'))
+      if (error.status === 401) expireSession()
       throw error
     }
     if (signal?.aborted)
@@ -207,7 +213,7 @@ export async function apiRequest<T>(
         'auth/user-not-found',
       ].includes(error.code)
     ) {
-      window.dispatchEvent(new Event('courtmate:session-expired'))
+      expireSession()
       throw new ApiError(
         401,
         'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'

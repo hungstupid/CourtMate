@@ -20,7 +20,15 @@ import {
 import type { FormSubmit } from '../components/ui'
 import { apiRequest } from '../lib/api'
 import { cancellationMessage } from '../lib/messages'
-import { interval, localDay, money } from '../lib/format'
+import {
+  FIRST_PLAYING_DAY,
+  LAST_PLAYING_DAY,
+  PLAYING_DAY_ERROR,
+  interval,
+  isPlayingDate,
+  localDay,
+  money,
+} from '../lib/format'
 import { useResource } from '../lib/use-resource'
 import type { Booking, Room } from '../lib/types'
 
@@ -33,6 +41,7 @@ export function BookingsPage({ owner = false }: { owner?: boolean }) {
   const query = params.get('q') || ''
   const status = params.get('status') || ''
   const date = params.get('date') || ''
+  const validDate = !date || isPlayingDate(date)
   function change(key: string, value: string) {
     const next = new URLSearchParams(params)
     if (value) next.set(key, value)
@@ -81,10 +90,12 @@ export function BookingsPage({ owner = false }: { owner?: boolean }) {
               <option value="CANCELLED">Đã hủy</option>
             </select>
           </Field>
-          <Field label="Ngày chơi">
+          <Field label="Ngày chơi" error={validDate ? undefined : PLAYING_DAY_ERROR}>
             <input
               type="date"
-              value={date}
+              min={FIRST_PLAYING_DAY}
+              max={LAST_PLAYING_DAY}
+              value={validDate ? date : ''}
               onChange={(e) => change('date', e.target.value)}
             />
           </Field>
@@ -93,7 +104,9 @@ export function BookingsPage({ owner = false }: { owner?: boolean }) {
           </button>
         </div>
       )}
-      {resource.loading ? (
+      {!validDate ? (
+        <Empty title="Kiểm tra ngày chơi">Chọn ngày khác hoặc xóa bộ lọc.</Empty>
+      ) : resource.loading ? (
         <Loading />
       ) : resource.error ? (
         <ErrorNotice message={resource.error} retry={resource.reload} />

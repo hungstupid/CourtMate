@@ -618,12 +618,12 @@ test('UC-09 maintenance conflict/back retains the entered interval and a valid r
     await owner.page
       .getByRole('button', { name: 'Xem trước ảnh hưởng', exact: true })
       .click()
-    await owner.page
-      .getByRole('button', { name: 'Xác nhận bảo trì', exact: true })
-      .click()
     await expect(
       owner.page.getByRole('dialog').getByRole('alert')
-    ).toBeVisible()
+    ).toContainText('Khung giờ đã có lượt đặt xác nhận')
+    await expect(
+      owner.page.getByRole('button', { name: 'Xác nhận bảo trì', exact: true })
+    ).toBeDisabled()
     expect(
       await api(owner.page, `/api/owner/courts/${c.id}/maintenance`)
     ).toEqual([])

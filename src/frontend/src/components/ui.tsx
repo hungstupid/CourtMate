@@ -171,25 +171,33 @@ export function Field({
   const id = useId()
   const [invalid, setInvalid] = useState('')
   const message = error || invalid
+  const content = Children.toArray(children)
+  const input = content.find(
+    (child): child is ReactElement<{
+      id?: string
+      'aria-invalid'?: boolean | 'true' | 'false' | 'grammar' | 'spelling'
+      'aria-describedby'?: string
+      onInvalid?: (event: FormEvent<HTMLInputElement>) => void
+      onInput?: (event: FormEvent<HTMLInputElement>) => void
+    }> =>
+      isValidElement(child) &&
+      ['input', 'textarea', 'select'].includes(String(child.type))
+  )
+  const inputId = input?.props.id || id
   return (
     <div className="field">
-      <label htmlFor={id}>{label}</label>
-      {Children.map(children, (child) => {
-        if (
-          !isValidElement(child) ||
-          !['input', 'textarea', 'select'].includes(String(child.type))
-        )
-          return child
-        const input = child as ReactElement<{
-          id?: string
-          'aria-describedby'?: string
-          onInvalid?: (event: FormEvent<HTMLInputElement>) => void
-          onInput?: (event: FormEvent<HTMLInputElement>) => void
-        }>
+      <label htmlFor={inputId}>{label}</label>
+      {content.map((child) => {
+        if (!input || child !== input) return child
+        const describedBy = new Set([
+          ...(input.props['aria-describedby'] || '').split(/\s+/).filter(Boolean),
+          ...(hint ? [`${id}-hint`] : []),
+          ...(message ? [`${id}-error`] : []),
+        ])
         return cloneElement(input, {
-          id,
+          id: inputId,
           ...{
-            'aria-invalid': message ? true : undefined,
+            'aria-invalid': message ? true : input.props['aria-invalid'],
             onInvalid: (event: FormEvent<HTMLInputElement>) => {
               event.preventDefault()
               const field = event.currentTarget
@@ -215,14 +223,7 @@ export function Field({
               input.props.onInput?.(event)
             },
           },
-          'aria-describedby':
-            [
-              input.props['aria-describedby'],
-              hint ? `${id}-hint` : '',
-              message ? `${id}-error` : '',
-            ]
-              .filter(Boolean)
-              .join(' ') || undefined,
+          'aria-describedby': [...describedBy].join(' ') || undefined,
         })
       })}
       {hint && <small id={`${id}-hint`}>{hint}</small>}

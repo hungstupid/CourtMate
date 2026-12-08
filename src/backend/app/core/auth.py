@@ -1,6 +1,6 @@
 import json
 import os
-from functools import lru_cache
+from threading import Lock
 from typing import Annotated, Any
 from uuid import UUID
 
@@ -17,6 +17,8 @@ from app.db.models import User
 from app.db.session import get_session
 
 bearer = HTTPBearer(auto_error=False)
+FIREBASE_APP_NAME = "courtmate"
+_app_lock = Lock()
 
 
 class EmulatorCredential(credentials.Base):
@@ -24,23 +26,35 @@ class EmulatorCredential(credentials.Base):
         return AnonymousCredentials()
 
 
-@lru_cache
 def firebase_app() -> firebase_admin.App:
     settings = get_settings()
-    if settings.firebase_auth_emulator_host and settings.app_env != "production":
-        # The Admin SDK reads this setting from os.environ, not Pydantic settings.
-        os.environ["FIREBASE_AUTH_EMULATOR_HOST"] = settings.firebase_auth_emulator_host
-        credential = EmulatorCredential()
-    else:
-        raw = settings.firebase_service_account_json.get_secret_value()
-        credential = (
-            credentials.Certificate(json.loads(raw))
-            if raw
-            else credentials.ApplicationDefault()
+    with _app_lock:
+        if settings.app_env == "production" and os.getenv(
+            "FIREBASE_AUTH_EMULATOR_HOST"
+        ):
+            raise RuntimeError("Firebase Auth Emulator is forbidden in production.")
+        try:
+            return firebase_admin.get_app(FIREBASE_APP_NAME)
+        except ValueError:
+            pass
+        if settings.firebase_auth_emulator_host:
+            # The Admin SDK reads this setting from os.environ.
+            os.environ["FIREBASE_AUTH_EMULATOR_HOST"] = (
+                settings.firebase_auth_emulator_host
+            )
+            credential = EmulatorCredential()
+        else:
+            raw = settings.firebase_service_account_json.get_secret_value()
+            credential = (
+                credentials.Certificate(json.loads(raw))
+                if raw
+                else credentials.ApplicationDefault()
+            )
+        return firebase_admin.initialize_app(
+            credential,
+            {"projectId": settings.firebase_project_id},
+            name=FIREBASE_APP_NAME,
         )
-    return firebase_admin.initialize_app(
-        credential, {"projectId": settings.firebase_project_id}, name="courtmate"
-    )
 
 
 def verified_identity(
@@ -53,8 +67,14 @@ def verified_identity(
             headers={"WWW-Authenticate": "Bearer"},
         )
     try:
+        app = firebase_app()
+    except Exception as error:
+        raise HTTPException(
+            503, "Identity initialization is temporarily unavailable."
+        ) from error
+    try:
         return auth.verify_id_token(
-            authorization.credentials, app=firebase_app(), check_revoked=True
+            authorization.credentials, app=app, check_revoked=True
         )
     except (
         ValueError,

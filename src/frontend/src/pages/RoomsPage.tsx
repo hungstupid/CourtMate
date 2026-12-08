@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router'
 import {
   BackLink,
@@ -13,22 +13,16 @@ import {
 import { apiRequest } from '../lib/api'
 import { interval, money } from '../lib/format'
 import { useResource } from '../lib/use-resource'
+import { useNavigationState } from '../lib/use-navigation-state'
 import { useSession } from '../lib/session-context'
 import type { Room } from '../lib/types'
 
 export function RoomsPage() {
   const [params, setParams] = useSearchParams()
-  const [location, setLocation] = useState(params.get('location') || '')
-  useEffect(() => {
-    const restore = () =>
-      setLocation(
-        new URLSearchParams(window.location.search).get('location') || ''
-      )
-    window.addEventListener('popstate', restore)
-    return () => window.removeEventListener('popstate', restore)
-  }, [])
-  const query = new URLSearchParams(params)
-  query.set('summary', 'true')
+  const applied = params.get('location') || ''
+  const [location, setLocation] = useNavigationState(applied)
+  const query = new URLSearchParams({ summary: 'true' })
+  if (applied.trim()) query.set('location', applied.trim())
   const resource = useResource<Omit<Room, 'members'>[]>(
     `/api/rooms?${query}`,
     false
@@ -61,14 +55,14 @@ export function RoomsPage() {
           <button
             type="button"
             className="secondary"
-            onClick={() => {
-              setLocation('')
-              setParams({})
-            }}
+            onClick={() => setParams({})}
           >
             Xóa địa điểm
           </button>
         </div>
+        {location.trim() !== applied.trim() && (
+          <p className="muted">Chọn Tìm phòng để áp dụng địa điểm đang chỉnh.</p>
+        )}
       </form>
       {resource.loading ? (
         <Loading />
@@ -108,7 +102,7 @@ export function RoomsPage() {
                   <Link
                     className="button"
                     to={`/rooms/${room.id}`}
-                    state={{ search: `/rooms?${params}` }}
+                    state={{ search: applied ? `/rooms?${params}` : '/rooms' }}
                   >
                     Xem phòng
                   </Link>

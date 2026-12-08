@@ -44,3 +44,17 @@ def test_provider_failure_is_unavailable(monkeypatch):
             HTTPAuthorizationCredentials(scheme="Bearer", credentials="unit-test-only")
         )
     assert result.value.status_code == 503
+
+
+def test_initialization_value_error_is_not_an_invalid_token(monkeypatch):
+    def configuration_error():
+        raise ValueError("private configuration")
+
+    monkeypatch.setattr(identity, "firebase_app", configuration_error)
+    with pytest.raises(HTTPException) as result:
+        identity.verified_identity(
+            HTTPAuthorizationCredentials(scheme="Bearer", credentials="unit-test-only")
+        )
+    assert result.value.status_code == 503
+    assert result.value.headers is None
+    assert "private" not in result.value.detail

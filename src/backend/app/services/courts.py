@@ -1,5 +1,6 @@
 """Court scheduling operations. Caller owns the transaction and its commit."""
 
+import hashlib
 from datetime import date, datetime, time, timedelta
 from typing import Any
 from urllib.parse import urlsplit
@@ -300,6 +301,8 @@ def _validate_slot(session: Session, court: Court, slot: Slot, now: datetime) ->
         conflict = conflict.where(Slot.id != slot.id)
     # Avoid autoflush until every invariant has been checked.
     with session.no_autoflush:
+        if _confirmed_overlap(session, court.id, slot.start_at, slot.end_at):
+            fail("BOOKING_PROTECTED", "The slot would overlap a confirmed booking.")
         if session.scalar(conflict.limit(1)) is not None:
             fail("SLOT_OVERLAP", "Published slots for a court must not overlap.")
         if (
@@ -315,8 +318,6 @@ def _validate_slot(session: Session, court: Court, slot: Slot, now: datetime) ->
             is not None
         ):
             fail("MAINTENANCE_CONFLICT", "The slot intersects maintenance.")
-        if _confirmed_overlap(session, court.id, slot.start_at, slot.end_at):
-            fail("BOOKING_PROTECTED", "The slot would overlap a confirmed booking.")
 
 
 def publish_slot(
@@ -387,6 +388,69 @@ def update_slot(
     return slot
 
 
+def maintenance_overlaps(
+    session: Session, court_id: UUID, start: datetime, end: datetime
+):
+    return session.scalars(
+        select(MaintenanceBlock)
+        .where(
+            MaintenanceBlock.court_id == court_id,
+            MaintenanceBlock.start_at < end,
+            MaintenanceBlock.end_at > start,
+        )
+        .order_by(MaintenanceBlock.start_at, MaintenanceBlock.id)
+    )
+
+
+def _maintenance_preview(
+    session: Session, court: Court, start: datetime, end: datetime, now: datetime
+) -> dict[str, Any]:
+    matching = session.execute(
+        select(Slot, slot_state_code(now))
+        .join(Court, Court.id == Slot.court_id)
+        .where(
+            Slot.court_id == court.id,
+            Slot.published.is_(True),
+            Slot.start_at < end,
+            Slot.end_at > start,
+        )
+        .order_by(Slot.start_at, Slot.id)
+    ).all()
+    has_confirmed = _confirmed_overlap(session, court.id, start, end)
+    revision_parts = [
+        str(court.id),
+        start.isoformat(),
+        end.isoformat(),
+        str(has_confirmed),
+    ]
+    revision_parts.extend(f"{slot.id}:{slot.version}:{code}" for slot, code in matching)
+    revision_parts.extend(
+        str(block.id) for block in maintenance_overlaps(session, court.id, start, end)
+    )
+    return {
+        "start_at": start,
+        "end_at": end,
+        "slots": [_quoted_slot(slot, None, code, now) for slot, code in matching],
+        "has_confirmed_booking": has_confirmed,
+        "revision": hashlib.sha256("|".join(revision_parts).encode()).hexdigest(),
+    }
+
+
+def preview_maintenance(
+    session: Session,
+    owner: User,
+    court_id: UUID,
+    start: datetime,
+    end: datetime,
+    *,
+    clock: Clock = database_now,
+) -> dict[str, Any]:
+    _owner(owner)
+    start, end = validate_interval(start, end)
+    court = lock_court(session, court_id, owner=owner)
+    return _maintenance_preview(session, court, start, end, clock(session))
+
+
 def add_maintenance(
     session: Session,
     owner: User,
@@ -394,6 +458,7 @@ def add_maintenance(
     values: dict[str, Any],
     *,
     clock: Clock = database_now,
+    preview_revision: str | None = None,
 ) -> MaintenanceBlock:
     _owner(owner)
     court = lock_court(session, court_id, owner=owner)
@@ -401,8 +466,17 @@ def add_maintenance(
     if set(values) != {"start_at", "end_at"}:
         fail("INVALID_MAINTENANCE", "A maintenance interval is required.", status=422)
     start, end = validate_interval(values["start_at"], values["end_at"])
-    clock(session)
-    if _confirmed_overlap(session, court.id, start, end):
+    if preview_revision is None:
+        has_confirmed = _confirmed_overlap(session, court.id, start, end)
+    else:
+        preview = _maintenance_preview(session, court, start, end, clock(session))
+        has_confirmed = preview["has_confirmed_booking"]
+        if not has_confirmed and preview["revision"] != preview_revision:
+            fail(
+                "MAINTENANCE_PREVIEW_CHANGED",
+                "The affected schedule changed. Review a new preview before saving.",
+            )
+    if has_confirmed:
         fail("BOOKING_PROTECTED", "Maintenance cannot intersect a confirmed booking.")
     block = MaintenanceBlock(court_id=court.id, start_at=start, end_at=end)
     session.add(block)
@@ -472,15 +546,7 @@ def availability(
         fail("NOT_FOUND", "Active court not found.", 404)
     now = clock(session)
     lower, upper = playing_day_bounds(day)
-    blocks = session.scalars(
-        select(MaintenanceBlock)
-        .where(
-            MaintenanceBlock.court_id == court.id,
-            MaintenanceBlock.start_at < upper,
-            MaintenanceBlock.end_at > lower,
-        )
-        .order_by(MaintenanceBlock.start_at, MaintenanceBlock.id)
-    ).all()
+    blocks = maintenance_overlaps(session, court.id, lower, upper)
     return {
         "court_id": court.id,
         "playing_date": day,
