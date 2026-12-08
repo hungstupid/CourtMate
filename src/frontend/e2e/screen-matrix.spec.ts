@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { writeFile } from 'node:fs/promises'
+import { mkdir, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
@@ -14,21 +14,25 @@ import {
   slot,
 } from './review-fixtures'
 import type { Page } from '@playwright/test'
-import type { Room, Slot } from '../src/lib/types'
+import type { Court, Room, Slot } from '../src/lib/types'
 
-test('screen-by-screen usability: real Guest/Player/Owner states at 375/768/1280px @a11y', async ({
+const widths = [320, 375, 390, 768, 1024, 1280, 1440]
+
+test('screen-by-screen usability for Guest, Player and Owner at seven widths @a11y', async ({
   browser,
 }) => {
   test.skip(
     Boolean(process.env.E2E_BASE_URL),
     'Real fixtures use only local database/demo emulator.'
   )
-  test.setTimeout(240000)
+  test.setTimeout(300000)
   const owner = await actor(browser, 'matrix-owner', true)
   const player = await actor(browser, 'matrix-player')
   const guest = await browser.newContext({ baseURL: 'http://localhost:5173' })
   const publicPage = await guest.newPage()
   const observations: unknown[] = []
+  const artifacts = join(process.env.COURTMATE_ARTIFACT_DIR || tmpdir(), 'courtmate-screen-matrix')
+  await mkdir(artifacts, { recursive: true })
   try {
     // Actual empty Owner/account screens, before making this actor's fixtures.
     const views: { page: Page; name: string; path: string }[] = [
@@ -80,7 +84,7 @@ test('screen-by-screen usability: real Guest/Player/Owner states at 375/768/1280
             new URL(page.url()).searchParams.get('q')!
           )
         }
-        for (const width of [375, 768, 1280]) {
+        for (const width of widths) {
           await page.setViewportSize({ width, height: 900 })
           expect(
             await page.evaluate(
@@ -113,13 +117,12 @@ test('screen-by-screen usability: real Guest/Player/Owner states at 375/768/1280
             axeViolations: 0,
             smallButtons: targets,
           })
-          await page.screenshot({
-            path: join(
-              tmpdir(),
-              `courtmate-screen-${name.replaceAll(' ', '-').toLowerCase()}-${width}.png`
-            ),
-            fullPage: true,
-          })
+          if ([320, 768, 1440].includes(width)) {
+            await page.screenshot({
+              path: join(artifacts, `${name.replaceAll(' ', '-').toLowerCase()}-${width}.png`),
+              fullPage: true,
+            })
+          }
         }
         expect(errors, `${name} page errors`).toEqual([])
       } finally {
@@ -127,10 +130,16 @@ test('screen-by-screen usability: real Guest/Player/Owner states at 375/768/1280
       }
     }
     for (const view of views) await inspect(view)
-    const c = await court(owner.page, 'Screen matrix', 'Cầu lông', [photo])
-    const booked = await slot(owner.page, c.id, 8)
+    const venue = await court(owner.page, 'Screen matrix', 'Cầu lông', [photo])
+    const c = await api<Court>(owner.page, `/api/owner/courts/${venue.id}`, 'PATCH', {
+      name: `${marker} Trung tâm thể thao và sân cầu lông cộng đồng Nguyễn Văn Cừ`,
+      address: '227 Đường Nguyễn Văn Cừ, Phường Chợ Quán, Thành phố Hồ Chí Minh, Việt Nam, cổng phụ cạnh trung tâm sinh hoạt thể thao cộng đồng',
+      description: 'Sân trong nhà có quầy tiếp tân và nơi gửi xe. Người chơi đến trước giờ đặt để nhận sân, thay giày và làm quen với khu vực thi đấu. '.repeat(8).trim(),
+      base_price_vnd: 2_400_000_000,
+    })
+    const booked = await slot(owner.page, c.id, 8, day, { price_vnd: 2_400_000_000 })
     const scheduled = await slot(owner.page, c.id, 9)
-    const available = await slot(owner.page, c.id, 10)
+    const available = await slot(owner.page, c.id, 10, day, { price_vnd: 2_400_000_000 })
     const booking = await book(player.page, [booked])
     const room = await api<Room>(
       player.page,
@@ -236,11 +245,11 @@ test('screen-by-screen usability: real Guest/Player/Owner states at 375/768/1280
     ]
     for (const view of populated) await inspect(view)
     await writeFile(
-      join(tmpdir(), 'courtmate-screen-matrix.json'),
+      join(artifacts, 'observations.json'),
       JSON.stringify(observations, null, 2)
     )
     console.log(
-      `Screen usability matrix: ${views.length + populated.length} real screen states × 3 widths; detailed observations/screenshots in OS temporary directory.`
+      `Screen usability matrix: ${views.length + populated.length} real screen states × ${widths.length} widths.`
     )
   } finally {
     await owner.context.close()

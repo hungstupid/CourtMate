@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /owner
+Disallow: /bookings
+Disallow: /profile
+Disallow: /login
+Disallow: /register

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { BookingReceiptNotice } from '../components/BookingReceiptNotice'
 import {
   Link,
   useLocation,
@@ -18,7 +19,7 @@ import {
   PageHeading,
 } from '../components/ui'
 import type { FormSubmit } from '../components/ui'
-import { apiRequest } from '../lib/api'
+import { ApiError, apiRequest } from '../lib/api'
 import { cancellationMessage } from '../lib/messages'
 import {
   FIRST_PLAYING_DAY,
@@ -72,6 +73,7 @@ export function BookingsPage({ owner = false }: { owner?: boolean }) {
           ? 'Chỉ hiển thị booking thuộc sân của bạn.'
           : '10 booking gần nhất. Mỗi lượt đặt nhiều slot được lưu thành một booking.'}
       </PageHeading>
+      {!owner && <BookingReceiptNotice />}
       {owner && (
         <div className="panel form-grid owner-filters">
           <Field label="Mã booking hoặc tên sân">
@@ -175,16 +177,27 @@ export function BookingPage({ owner = false }: { owner?: boolean }) {
   const [dialog, setDialog] = useState<'cancel' | 'room' | null>(null)
   const [capacity, setCapacity] = useState<string | null>(null)
   const [error, setError] = useState('')
+  const [cancelError, setCancelError] = useState('')
   const [busy, setBusy] = useState(false)
   async function cancel() {
     setBusy(true)
     setError('')
+    setCancelError('')
     try {
       await apiRequest(`/api/bookings/${bookingId}/cancel`, { method: 'POST' })
       setDialog(null)
       resource.reload()
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Không thể hủy booking.')
+      const message = e instanceof Error ? e.message : 'Không thể hủy booking.'
+      if (
+        e instanceof ApiError &&
+        ['BOOKING_ALREADY_CANCELLED', 'CANCELLATION_TOO_LATE'].includes(e.code || '')
+      ) {
+        setCancelError(message)
+        setDialog(null)
+      } else {
+        setError(message)
+      }
       resource.reload()
     } finally {
       setBusy(false)
@@ -232,6 +245,7 @@ export function BookingPage({ owner = false }: { owner?: boolean }) {
       >
         {booking.court_name}
       </PageHeading>
+      {cancelError && <ErrorNotice message={cancelError} />}
       <section className="panel booking-details">
         <div className="section-heading">
           <h2>{interval(booking.start_at, booking.end_at)}</h2>

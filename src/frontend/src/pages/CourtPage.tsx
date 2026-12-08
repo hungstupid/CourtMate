@@ -18,7 +18,9 @@ import {
   CourtImage,
 } from '../components/ui'
 import { ApiError, apiRequest } from '../lib/api'
+import { BookingReceiptNotice } from '../components/BookingReceiptNotice'
 import { CourtMap } from '../components/CourtMap'
+import { clearPendingBooking, rememberBooking } from '../lib/booking-confirmation'
 import { useResource } from '../lib/use-resource'
 import { slotBlockedMessage } from '../lib/messages'
 import { useSession } from '../lib/session-context'
@@ -49,7 +51,7 @@ export function CourtPage() {
     <>
       <BackLink to={search || '/'}>Danh sách sân</BackLink>
       <div className="court-detail">
-        <section>
+        <section className="court-overview">
           <div className="detail-image">
             <CourtImage
               urls={c.photo_urls}
@@ -63,6 +65,24 @@ export function CourtPage() {
           <p className="muted">
             {c.address} · {c.area}
           </p>
+        </section>
+        <aside className="panel booking-sidebar">
+          <strong className="large-price">{money(c.base_price_vnd)}</strong>
+          <p className="muted">Giá cơ bản / giờ</p>
+          <Link className="button full" to={`/courts/${c.id}/slots`}>
+            Xem giờ trống
+          </Link>
+          <button className="secondary full court-map-action" onClick={() => setMapOpen(true)}>
+            Vị trí &amp; chỉ đường
+          </button>
+          <div className="notice info">
+            <strong>Lịch cập nhật theo sân</strong>
+            <p>
+              Chọn giờ chỉ để xem trước. Sân được giữ khi xác nhận thành công.
+            </p>
+          </div>
+        </aside>
+        <section className="court-description">
           <p>{c.description}</p>
           <dl className="detail-list">
             <div>
@@ -87,22 +107,6 @@ export function CourtPage() {
             </div>
           )}
         </section>
-        <aside className="panel booking-sidebar">
-          <strong className="large-price">{money(c.base_price_vnd)}</strong>
-          <p className="muted">Giá cơ bản / giờ</p>
-          <Link className="button full" to={`/courts/${c.id}/slots`}>
-            Xem giờ trống
-          </Link>
-          <button className="secondary full court-map-action" onClick={() => setMapOpen(true)}>
-            Vị trí &amp; chỉ đường
-          </button>
-          <div className="notice info">
-            <strong>Lịch cập nhật theo sân</strong>
-            <p>
-              Chọn giờ chỉ để xem trước. Sân được giữ khi xác nhận thành công.
-            </p>
-          </div>
-        </aside>
       </div>
       {mapOpen && <CourtMap name={c.name} address={c.address} onClose={() => setMapOpen(false)} />}
     </>
@@ -171,6 +175,7 @@ function SlotSelection({ courtId, courtName, day, params }: {
   const [error, setError] = useState('')
   const [review, setReview] = useState<Review | null>(null)
   const [busy, setBusy] = useState(false)
+  const [confirmationUncertain, setConfirmationUncertain] = useState(false)
   const [quoteChange, setQuoteChange] = useState<'price' | 'review' | null>(null)
   const session = useSession()
   const navigate = useNavigate()
@@ -229,6 +234,7 @@ function SlotSelection({ courtId, courtName, day, params }: {
     setBusy(true)
     setError('')
     setQuoteChange(null)
+    setConfirmationUncertain(false)
     try {
       setReview(
         await apiRequest<Review>('/api/bookings/review', {
@@ -251,23 +257,48 @@ function SlotSelection({ courtId, courtName, day, params }: {
   }
   async function confirm() {
     if (!review || busy) return
+    const playerId = session.identity?.id
+    const receiptId = review.confirmation_id
+    if (playerId && receiptId) rememberBooking(playerId, receiptId)
     const controller = new AbortController()
     activeRequest.current = controller
     setBusy(true)
     setError('')
+    function openReceipt(booking: Booking) {
+      if (controller.signal.aborted) return
+      if (playerId && receiptId) clearPendingBooking(playerId, receiptId)
+      navigate(`/bookings/${booking.id}`, {
+        state: { created: booking.status === 'CONFIRMED' },
+        replace: true,
+      })
+    }
     try {
       const booking = await apiRequest<Booking>('/api/bookings', {
         method: 'POST',
         signal: controller.signal,
         body: { slot_ids: review.slot_ids, quote: review.quote },
       })
-      if (!controller.signal.aborted) navigate(`/bookings/${booking.id}`, {
-        state: { created: true },
-        replace: true,
-      })
+      openReceipt(booking)
     } catch (e) {
       if (controller.signal.aborted) return
       setError(e instanceof Error ? e.message : 'Không thể xác nhận booking.')
+      if (!(e instanceof ApiError) || e.kind !== 'http' || e.status >= 500) {
+        setConfirmationUncertain(true)
+        if (receiptId) {
+          try {
+            const booking = await apiRequest<Booking>(`/api/bookings/${receiptId}`, {
+              signal: controller.signal,
+              timeoutMs: 5000,
+            })
+            openReceipt(booking)
+          } catch {
+            // An unavailable receipt can still be checked from the booking list.
+          }
+        }
+        return
+      }
+      if (playerId && receiptId) clearPendingBooking(playerId, receiptId)
+      setConfirmationUncertain(false)
       if (e instanceof ApiError && e.code === 'QUOTE_CHANGED' && e.review) {
         const refreshed = e.review
         const priceChanged = refreshed.slots.some(
@@ -291,6 +322,7 @@ function SlotSelection({ courtId, courtName, day, params }: {
   }
   return (
     <>
+      {!review && <BookingReceiptNotice />}
       <div className="notice success">
         <h2>Chọn một hoặc nhiều slot liên tiếp</h2>
         <p>
@@ -438,9 +470,15 @@ function SlotSelection({ courtId, courtName, day, params }: {
             <span>Tổng một booking</span>
             <strong>{money(review.total_price_vnd)}</strong>
           </div>
-          <p className="muted">
-            Chưa giữ sân. Giá và toàn bộ slot được kiểm tra lại khi xác nhận.
-          </p>
+          {confirmationUncertain ? (
+            <p className="muted" role="status">
+              Chưa xác minh được lượt đặt.
+            </p>
+          ) : (
+            <p className="muted">
+              Chưa giữ sân. Giá và toàn bộ slot được kiểm tra lại khi xác nhận.
+            </p>
+          )}
           <div className="actions">
             <button
               className="ghost"
@@ -452,9 +490,11 @@ function SlotSelection({ courtId, courtName, day, params }: {
             <button disabled={busy} onClick={() => void confirm()}>
               {busy
                 ? 'Đang xác nhận…'
-                : quoteChange === 'price'
-                  ? 'Xác nhận lại giá mới'
-                  : 'Xác nhận đặt sân'}
+                : confirmationUncertain
+                  ? 'Thử xác nhận lại'
+                  : quoteChange === 'price'
+                    ? 'Xác nhận lại giá mới'
+                    : 'Xác nhận đặt sân'}
             </button>
           </div>
         </Modal>

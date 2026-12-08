@@ -235,6 +235,32 @@ def confirm_operation(race_data, player_id, slot_ids, quote):
     return execute
 
 
+def test_same_review_replayed_concurrently_returns_one_committed_booking(race_data):
+    player_id = race_data["players"][0]
+    selected = race_data["slots"][:2]
+    quote = quote_for(race_data, player_id, selected)
+    results = contended(
+        race_data,
+        [confirm_operation(race_data, player_id, selected, quote) for _ in range(4)],
+    )
+    assert all(item["ok"] for item in results)
+    receipts = {item["result"]["id"] for item in results}
+    assert len(receipts) == 1
+    with Session(race_data["engine"]) as session:
+        booking_id = receipts.pop()
+        assert session.scalars(
+            select(Booking.id).where(Booking.court_id == race_data["court"])
+        ).all() == [booking_id]
+        assert set(
+            session.scalars(
+                select(SlotClaim.slot_id).where(SlotClaim.booking_id == booking_id)
+            )
+        ) == set(selected)
+        assert session.scalars(
+            select(Slot.version).where(Slot.id.in_(selected))
+        ).all() == [2, 2]
+
+
 def test_concurrent_confirmations_keep_quotes_for_disjoint_slots(race_data):
     operations = []
     for player_id, slot_id in zip(

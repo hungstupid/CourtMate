@@ -367,7 +367,8 @@ function CourtImageContent({
       className="court-image"
       src={urls[0]}
       alt={name.endsWith(' · Demo') ? `Ảnh minh họa ${sport}` : name}
-      loading="lazy"
+      loading={detail ? 'eager' : 'lazy'}
+      fetchPriority={detail ? 'high' : undefined}
       referrerPolicy="no-referrer"
       onError={() => setBroken(true)}
     />
@@ -398,7 +399,7 @@ function CourtImageContent({
           width={detail && illustration === 'badminton' ? 680 : 360}
           height={detail && illustration === 'badminton' ? 300 : 150}
           alt={`Hình minh họa ${sport}; chưa có ảnh sân thực tế`}
-          loading="lazy"
+          loading={detail ? 'eager' : 'lazy'}
         />
       </picture>
     </div>

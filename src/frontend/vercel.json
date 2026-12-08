@@ -12,7 +12,7 @@
   },
   "rewrites": [
     {
-      "source": "/((?!assets/|images/|fonts/|version[.]json$).*)",
+      "source": "/((?!assets/|images/|fonts/|version[.]json$|robots[.]txt$).*)",
       "destination": "/index.html"
     }
   ],

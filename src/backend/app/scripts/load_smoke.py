@@ -2,6 +2,7 @@
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -10,7 +11,20 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--base-url", default="http://localhost:8000")
     args = parser.parse_args()
-    if not args.base_url.startswith(("http://localhost:", "http://127.0.0.1:")):
+    try:
+        target = urlsplit(args.base_url)
+        allowed = (
+            target.scheme == "http"
+            and target.hostname in {"localhost", "127.0.0.1"}
+            and target.port is not None
+            and target.username is None
+            and target.path in {"", "/"}
+            and not target.query
+            and not target.fragment
+        )
+    except ValueError:
+        allowed = False
+    if not allowed:
         parser.error("This smoke load tool is restricted to localhost.")
     with httpx.Client(base_url=args.base_url, timeout=15) as client:
         with ThreadPoolExecutor(max_workers=5) as pool:

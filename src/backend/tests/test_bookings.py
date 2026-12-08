@@ -2,19 +2,20 @@
 
 import uuid
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from types import SimpleNamespace
 
 import pytest
 from fastapi import HTTPException
 from pydantic import ValidationError
-from sqlalchemy import func, select
+from sqlalchemy import event, func, select
 from sqlalchemy.orm import Session
 
 from app.api.bookings import Confirmation, Selection
 from app.core.auth import current_user
 from app.db.models import Booking, BookingSlot, SlotClaim, User
 from app.main import app
-from app.services import bookings, courts
+from app.services import bookings, courts, offers
 from app.services.common import get_clock, playing_date
 
 NOW = datetime(2035, 1, 1, tzinfo=UTC)
@@ -248,6 +249,65 @@ def test_quote_is_bound_to_player_and_server_computed_values(booking_data):
         )
     assert count(d.session, Booking) == 0
     assert confirm(d, [slot])["total_price_vnd"] == 100_000
+
+
+def test_same_price_replacement_offer_requires_a_new_confirmation(booking_data):
+    d = booking_data
+    slot = publish(d, START - timedelta(hours=4))
+    first = offers.create_offer(
+        d.session, d.owner, slot.id, "manual", 80_000, Decimal(24), fixed_clock
+    )
+    prior = bookings.review_booking(d.session, d.player, [slot.id], fixed_clock)
+    offers.finish_offer(d.session, d.owner, first["id"], "deactivate", fixed_clock)
+    replacement = offers.create_offer(
+        d.session, d.owner, slot.id, "manual", 80_000, Decimal(24), fixed_clock
+    )
+    with pytest.raises(HTTPException) as error:
+        bookings.confirm_booking(
+            d.session, d.player, [slot.id], prior["quote"], fixed_clock
+        )
+    assert error.value.detail["code"] == "QUOTE_CHANGED"
+    fresh = error.value.detail["review"]
+    assert prior["total_price_vnd"] == fresh["total_price_vnd"] == 80_000
+    assert prior["confirmation_id"] != fresh["confirmation_id"]
+    assert fresh["slots"][0]["offer"]["id"] == str(replacement["id"])
+    assert count(d.session, Booking) == count(d.session, SlotClaim) == 0
+    result = bookings.confirm_booking(
+        d.session, d.player, [slot.id], fresh["quote"], fixed_clock
+    )
+    assert str(result["id"]) == str(fresh["confirmation_id"])
+    assert result["slots"][0]["price_vnd"] == 80_000
+
+
+def test_booking_lists_load_contacts_snapshots_and_rooms_with_constant_queries(
+    booking_data,
+):
+    d = booking_data
+    connection = d.session.connection()
+
+    def owner_projection():
+        queries = []
+
+        def record(_conn, _cursor, statement, *_):
+            queries.append(statement)
+
+        event.listen(connection, "before_cursor_execute", record)
+        try:
+            rows = bookings.owner_bookings(d.session, d.owner, fixed_clock)
+        finally:
+            event.remove(connection, "before_cursor_execute", record)
+        return rows, len(queries)
+
+    first = confirm(d, [publish(d)])
+    one, initial_count = owner_projection()
+    assert [row["id"] for row in one] == [first["id"]]
+    for offset in range(1, 8):
+        player = d.player if offset % 2 else d.other_player
+        confirm(d, [publish(d, START + timedelta(hours=offset))], player)
+    rows, query_count = owner_projection()
+    assert len(rows) == 8 and query_count == initial_count <= 5
+    assert all(row["slots"] and "player_id" not in row for row in rows)
+    assert all(row["can_create_room"] and row["room_id"] is None for row in rows)
 
 
 def test_middle_slot_conflict_rejects_whole_selection_and_keeps_winner(booking_data):
