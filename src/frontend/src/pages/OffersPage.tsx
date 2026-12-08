@@ -12,7 +12,15 @@ import {
 import { apiRequest } from '../lib/api'
 import { useDraftGuard } from '../lib/draft-context'
 import { offerMessage } from '../lib/messages'
-import { interval, localDay, money } from '../lib/format'
+import {
+  FIRST_PLAYING_DAY,
+  LAST_PLAYING_DAY,
+  PLAYING_DAY_ERROR,
+  interval,
+  isPlayingDate,
+  localDay,
+  money,
+} from '../lib/format'
 import { useResource } from '../lib/use-resource'
 import type { Court, Offer, Slot } from '../lib/types'
 
@@ -353,6 +361,7 @@ export function OffersPage() {
   const courts = useResource<Court[]>('/api/owner/courts')
   const courtId = params.get('court') || courts.data?.[0]?.id
   const day = params.get('date') || localDay()
+  const validDay = isPlayingDate(day)
   const court = courts.data?.find((value) => value.id === courtId)
   return (
     <>
@@ -387,11 +396,13 @@ export function OffersPage() {
                 ))}
               </select>
             </Field>
-            <Field label="Ngày chơi">
+            <Field label="Ngày chơi" error={validDay ? undefined : PLAYING_DAY_ERROR}>
               <input
                 type="date"
                 required
-                value={day}
+                min={FIRST_PLAYING_DAY}
+                max={LAST_PLAYING_DAY}
+                value={validDay ? day : ''}
                 onChange={(e) => {
                   if (e.target.value)
                     setParams({ court: court.id, date: e.target.value })
@@ -399,12 +410,14 @@ export function OffersPage() {
               />
             </Field>
           </div>
-          <OfferSlots
-            key={`${court.id}-${day}`}
-            court={court}
-            day={day}
-            selected={params.get('slot')}
-          />
+          {validDay && (
+            <OfferSlots
+              key={`${court.id}-${day}`}
+              court={court}
+              day={day}
+              selected={params.get('slot')}
+            />
+          )}
         </>
       )}
     </>

@@ -1,9 +1,10 @@
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import (
+    AfterValidator,
     AwareDatetime,
     BaseModel,
     ConfigDict,
@@ -21,10 +22,12 @@ from app.db.models import Court, MaintenanceBlock, OperatingHours, User
 from app.db.session import get_session
 from app.services import courts
 from app.services.common import (
-    LOCAL_TZ,
     Clock,
     get_clock,
     lock_court,
+    playing_day_bounds,
+    supported_day,
+    supported_instant,
 )
 
 router = APIRouter(prefix="/api", tags=["courts and availability"])
@@ -51,6 +54,8 @@ Contact = Annotated[
 ]
 Money = Annotated[StrictInt, Field(ge=1, le=courts.MAX_VND)]
 Capacity = Annotated[StrictInt, Field(ge=2, le=30)]
+PlayingDay = Annotated[date, AfterValidator(supported_day)]
+ScheduleInstant = Annotated[AwareDatetime, AfterValidator(supported_instant)]
 
 
 class Input(BaseModel):
@@ -104,24 +109,28 @@ class HoursReplace(Input):
 
 
 class SlotCreate(Input):
-    start_at: AwareDatetime
-    end_at: AwareDatetime
+    start_at: ScheduleInstant
+    end_at: ScheduleInstant
     price_vnd: Money
     published: StrictBool = True
     blocked: StrictBool = False
 
 
 class SlotPatch(Patch):
-    start_at: AwareDatetime | None = None
-    end_at: AwareDatetime | None = None
+    start_at: ScheduleInstant | None = None
+    end_at: ScheduleInstant | None = None
     price_vnd: Money | None = None
     published: StrictBool | None = None
     blocked: StrictBool | None = None
 
 
-class MaintenanceCreate(Input):
-    start_at: AwareDatetime
-    end_at: AwareDatetime
+class MaintenanceInterval(Input):
+    start_at: ScheduleInstant
+    end_at: ScheduleInstant
+
+
+class MaintenanceCreate(MaintenanceInterval):
+    preview_revision: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
 
 
 class CourtResponse(BaseModel):
@@ -170,8 +179,8 @@ def list_courts(
     q: Annotated[str | None, Query(max_length=150)] = None,
     sport: Annotated[str | None, Query(max_length=80)] = None,
     area: Annotated[str | None, Query(max_length=300)] = None,
-    start: AwareDatetime | None = None,
-    end: AwareDatetime | None = None,
+    start: ScheduleInstant | None = None,
+    end: ScheduleInstant | None = None,
 ):
     if start is not None and end is not None and end <= start:
         raise HTTPException(422, "End must be later than start.")
@@ -216,7 +225,7 @@ def court_availability(
     court_id: UUID,
     session: Database,
     clock: ServerClock,
-    day: Annotated[date, Query(alias="date")],
+    day: Annotated[PlayingDay, Query(alias="date")],
 ):
     return courts.availability(session, court_id, day, clock=clock)
 
@@ -316,7 +325,7 @@ def owner_slots(
     session: Database,
     owner: Owner,
     clock: ServerClock,
-    day: Annotated[date | None, Query(alias="date")] = None,
+    day: Annotated[PlayingDay | None, Query(alias="date")] = None,
 ) -> list[dict[str, Any]]:
     court = lock_court(session, court_id, owner=owner)
     return courts.schedule_slots(session, court, clock(session), day, owner_view=True)
@@ -337,6 +346,19 @@ def slot_update(
     )
 
 
+@router.post("/owner/courts/{court_id}/maintenance/preview")
+def maintenance_preview(
+    court_id: UUID,
+    payload: MaintenanceInterval,
+    session: Database,
+    owner: Owner,
+    clock: ServerClock,
+) -> dict[str, Any]:
+    return courts.preview_maintenance(
+        session, owner, court_id, payload.start_at, payload.end_at, clock=clock
+    )
+
+
 @router.post("/owner/courts/{court_id}/maintenance", status_code=201)
 def maintenance_create(
     court_id: UUID,
@@ -346,7 +368,12 @@ def maintenance_create(
     clock: ServerClock,
 ) -> dict[str, Any]:
     block = courts.add_maintenance(
-        session, owner, court_id, payload.model_dump(), clock=clock
+        session,
+        owner,
+        court_id,
+        payload.model_dump(include={"start_at", "end_at"}),
+        clock=clock,
+        preview_revision=payload.preview_revision,
     )
     return {
         "id": block.id,
@@ -361,16 +388,18 @@ def owner_maintenance(
     court_id: UUID,
     session: Database,
     owner: Owner,
-    day: Annotated[date | None, Query(alias="date")] = None,
+    day: Annotated[PlayingDay | None, Query(alias="date")] = None,
 ) -> list[dict[str, Any]]:
     lock_court(session, court_id, owner=owner)
-    query = select(MaintenanceBlock).where(MaintenanceBlock.court_id == court_id)
-    if day is not None:
-        lower = datetime.combine(day, time.min, LOCAL_TZ)
-        upper = lower + timedelta(days=1)
-        query = query.where(
-            MaintenanceBlock.start_at < upper, MaintenanceBlock.end_at > lower
+    if day is None:
+        blocks = session.scalars(
+            select(MaintenanceBlock)
+            .where(MaintenanceBlock.court_id == court_id)
+            .order_by(MaintenanceBlock.start_at, MaintenanceBlock.id)
         )
+    else:
+        lower, upper = playing_day_bounds(day)
+        blocks = courts.maintenance_overlaps(session, court_id, lower, upper)
     return [
         {
             "id": block.id,
@@ -378,9 +407,7 @@ def owner_maintenance(
             "start_at": block.start_at,
             "end_at": block.end_at,
         }
-        for block in session.scalars(
-            query.order_by(MaintenanceBlock.start_at, MaintenanceBlock.id)
-        )
+        for block in blocks
     ]
 
 
@@ -397,9 +424,9 @@ def preview(
     court_id: UUID,
     session: Database,
     clock: ServerClock,
-    start: AwareDatetime | None = None,
-    end: AwareDatetime | None = None,
-    after: AwareDatetime | None = None,
+    start: ScheduleInstant | None = None,
+    end: ScheduleInstant | None = None,
+    after: ScheduleInstant | None = None,
     limit: Annotated[int | None, Query(ge=1, le=100)] = None,
 ):
     if start is not None and end is not None and end <= start:

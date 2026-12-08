@@ -1,4 +1,25 @@
 export const TIME_ZONE = 'Asia/Ho_Chi_Minh'
+export const FIRST_PLAYING_DAY = '2000-01-01'
+export const LAST_PLAYING_DAY = '2099-12-31'
+export const PLAYING_DAY_ERROR = 'Chọn ngày từ 01/01/2000 đến 31/12/2099.'
+export const SCHEDULE_DATETIME_ERROR =
+  'Nhập ngày giờ hợp lệ từ 01/01/2000 đến 00:00 ngày 01/01/2100 (giờ Việt Nam).'
+
+export function isPlayingDate(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) ||
+      value < FIRST_PLAYING_DAY || value > LAST_PLAYING_DAY)
+    return false
+  const date = new Date(`${value}T00:00:00Z`)
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value
+}
+
+export function isScheduleDateTime(value: string) {
+  const match = /^(\d{4}-\d{2}-\d{2})T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,3})?)?$/.exec(value)
+  if (!match) return false
+  return isPlayingDate(match[1]) ||
+    /^2100-01-01T00:00(?::00(?:\.0{1,3})?)?$/.test(value)
+}
+
 export const money = (value: number) =>
   new Intl.NumberFormat('vi-VN', {
     style: 'currency',

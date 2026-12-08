@@ -13,7 +13,12 @@ from app.core.auth import current_user
 from app.db.models import Booking, Court, MaintenanceBlock, OperatingHours, Slot, User
 from app.main import app
 from app.services import courts
-from app.services.common import LOCAL_TZ, get_clock
+from app.services.common import (
+    LOCAL_TZ,
+    get_clock,
+    playing_day_bounds,
+    validate_interval,
+)
 
 NOW = datetime(2030, 1, 1, tzinfo=UTC)
 DAY = date(2030, 1, 2)
@@ -95,6 +100,219 @@ def graph(db_session):
 def test_court_api_rejects_invalid_fields_and_elevation(field, value):
     with pytest.raises(ValidationError):
         CourtCreate(**court_values(**{field: value}))
+
+
+@pytest.mark.parametrize(
+    "day", ["0001-01-01", "2030-02-29", "2100-01-01", "9999-12-31"]
+)
+def test_schedule_endpoints_validate_unsupported_playing_dates(api_client, graph, day):
+    owner, _, _, venue = graph
+    app.dependency_overrides[current_user] = lambda: owner
+    for path in (
+        f"/api/courts/{venue.id}/availability",
+        f"/api/owner/courts/{venue.id}/slots",
+        f"/api/owner/courts/{venue.id}/maintenance",
+    ):
+        response = api_client.get(path, params={"date": day})
+        assert response.status_code == 422
+        assert response.json()["detail"][0]["loc"] == ["query", "date"]
+
+
+@pytest.mark.parametrize("day", ["2000-01-01", "2032-02-29", "2099-12-31"])
+def test_availability_accepts_limits_and_leap_day(api_client, graph, day):
+    response = api_client.get(
+        f"/api/courts/{graph[-1].id}/availability", params={"date": day}
+    )
+    assert response.status_code == 200
+    assert response.json()["playing_date"] == day
+    assert response.json()["timezone"] == "Asia/Ho_Chi_Minh"
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "0001-01-01T00:00:00+23:59",
+        "9999-12-31T23:59:59-23:59",
+        "2030-02-29T08:00:00+07:00",
+    ],
+)
+def test_datetime_bounds_on_search_preview_and_schedule_writes(
+    api_client, graph, value
+):
+    owner, _, _, venue = graph
+    app.dependency_overrides[current_user] = lambda: owner
+    bound = {"start_at": value, "end_at": start(10).isoformat()}
+    prefix = f"/api/owner/courts/{venue.id}"
+    responses = [
+        api_client.get("/api/courts", params={"start": value}),
+        api_client.get(f"/api/courts/{venue.id}/preview", params={"after": value}),
+        api_client.post(f"{prefix}/slots", json={**bound, "price_vnd": 100_000}),
+        api_client.post(f"{prefix}/maintenance/preview", json=bound),
+        api_client.post(f"{prefix}/maintenance", json=bound),
+    ]
+    assert [response.status_code for response in responses] == [422] * len(responses)
+    assert value not in "\n".join(response.text for response in responses)
+
+
+def test_service_date_limits_allow_final_midnight_and_reject_overflow():
+    with pytest.raises(HTTPException) as overflow:
+        playing_day_bounds(date.max)
+    assert overflow.value.status_code == 422
+    assert overflow.value.detail["code"] == "DATE_OUT_OF_RANGE"
+    extreme = datetime.max.replace(tzinfo=UTC)
+    with pytest.raises(HTTPException) as timestamp:
+        validate_interval(start(), extreme)
+    assert timestamp.value.detail["code"] == "DATE_OUT_OF_RANGE"
+    last_day = date(2099, 12, 31)
+    lower, upper = playing_day_bounds(last_day)
+    assert lower.date() == last_day and upper.date() == date(2100, 1, 1)
+    final_hour = upper - timedelta(hours=1)
+    assert validate_interval(final_hour, upper, slot=True) == (
+        final_hour.astimezone(UTC),
+        upper.astimezone(UTC),
+    )
+
+
+@pytest.mark.parametrize(
+    "change, status, code",
+    [
+        ({"published": False}, 422, "INVALID_DRAFT"),
+        ({"blocked": True}, 422, "INVALID_DRAFT"),
+        ({"move": 24}, 422, "BATCH_DATE"),
+        ({"move": -1}, 409, "BATCH_OVERLAP"),
+        ({"move": -48}, 409, "SLOT_PAST"),
+    ],
+)
+def test_batch_invalid_second_row_leaves_published_schedule_empty(
+    api_client,
+    db_session,
+    graph,
+    change,
+    status,
+    code,
+):
+    owner, _, _, venue = graph
+    app.dependency_overrides[current_user] = lambda: owner
+    app.dependency_overrides[get_clock] = lambda: clock
+    changed = dict(change)
+    second_start = start(9) + timedelta(hours=changed.pop("move", 0))
+    first = slot_values()
+    second = slot_values(
+        start_at=second_start,
+        end_at=second_start + timedelta(hours=1),
+        **changed,
+    )
+    rows = [
+        {
+            **row,
+            "start_at": row["start_at"].isoformat(),
+            "end_at": row["end_at"].isoformat(),
+        }
+        for row in (first, second)
+    ]
+    version = venue.version
+    path = f"/api/owner/courts/{venue.id}/slots"
+    result = api_client.post(f"{path}/batch", json={"slots": rows})
+    assert result.status_code == status and result.json()["detail"]["code"] == code
+    assert api_client.get(path).json() == []
+    assert db_session.get(Court, venue.id, populate_existing=True).version == version
+
+
+@pytest.mark.parametrize(
+    "patch, code",
+    [
+        ({"max_players": 31}, "INVALID_CAPACITY"),
+        ({"base_price_vnd": -1}, "INVALID_PRICE"),
+        ({"active": 1}, "INVALID_ACTIVE"),
+        ({"name": " "}, "INVALID_COURT"),
+        ({"contact": 42}, "INVALID_COURT"),
+        ({"photo_urls": ["not-a-url"]}, "INVALID_PHOTOS"),
+    ],
+)
+def test_court_service_rejects_invalid_edits_from_non_http_callers(
+    db_session, graph, patch, code
+):
+    owner, _, _, venue = graph
+    before = courts.dump_court(venue)
+    with pytest.raises(HTTPException) as rejected:
+        courts.update_court(db_session, owner, venue.id, patch, clock=clock)
+    assert rejected.value.status_code == 422 and rejected.value.detail["code"] == code
+    assert (
+        courts.dump_court(db_session.get(Court, venue.id, populate_existing=True))
+        == before
+    )
+
+
+def test_maintenance_preview_covers_multiple_days_and_rejects_changed_slots(
+    api_client, db_session, graph
+):
+    owner, other, _, venue = graph
+    app.dependency_overrides[get_clock] = lambda: clock
+    app.dependency_overrides[current_user] = lambda: owner
+    tomorrow = DAY + timedelta(days=1)
+    path = f"/api/owner/courts/{venue.id}/maintenance"
+    interval_data = {
+        "start_at": start(9).isoformat(),
+        "end_at": start(10, day=tomorrow).isoformat(),
+    }
+
+    def publish(hour, day):
+        return courts.publish_slot(
+            db_session,
+            owner,
+            venue.id,
+            {
+                "start_at": start(hour, day=day),
+                "end_at": start(hour + 1, day=day),
+                "price_vnd": 100_000,
+            },
+            clock=clock,
+        )
+
+    left = publish(8, DAY)
+    first = publish(9, DAY)
+    right = publish(10, tomorrow)
+    preview = api_client.post(f"{path}/preview", json=interval_data)
+    assert preview.status_code == 200
+    initial = preview.json()
+    assert [row["id"] for row in initial["slots"]] == [str(first.id)]
+    assert initial["has_confirmed_booking"] is False
+    assert api_client.get(path).json() == []
+
+    second = publish(9, tomorrow)
+    body = {**interval_data, "preview_revision": initial["revision"]}
+    rejected = api_client.post(path, json=body)
+    assert rejected.status_code == 409
+    assert rejected.json()["detail"]["code"] == "MAINTENANCE_PREVIEW_CHANGED"
+    assert api_client.get(path).json() == []
+
+    app.dependency_overrides[current_user] = lambda: other
+    assert api_client.post(f"{path}/preview", json=interval_data).status_code == 403
+    assert api_client.post(path, json=body).status_code == 403
+    app.dependency_overrides[current_user] = lambda: owner
+
+    fresh = api_client.post(f"{path}/preview", json=interval_data).json()
+    assert [row["id"] for row in fresh["slots"]] == [str(first.id), str(second.id)]
+    body["preview_revision"] = fresh["revision"]
+    saved = api_client.post(path, json=body)
+    assert saved.status_code == 201
+    assert api_client.post(path, json=body).status_code == 409
+    assert [block["id"] for block in api_client.get(path).json()] == [
+        saved.json()["id"]
+    ]
+    day_rows = [
+        row
+        for day in (DAY, tomorrow)
+        for row in api_client.get(
+            f"/api/courts/{venue.id}/availability", params={"date": day.isoformat()}
+        ).json()["slots"]
+    ]
+    assert {row["id"]: row["status"] for row in day_rows} == {
+        str(left.id): "AVAILABLE",
+        str(first.id): "BLOCKED",
+        str(second.id): "BLOCKED",
+        str(right.id): "AVAILABLE",
+    }
 
 
 def test_time_search_and_preview_evaluate_availability_in_sql(

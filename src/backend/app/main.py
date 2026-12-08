@@ -2,6 +2,7 @@ from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError
@@ -62,5 +63,18 @@ def database_conflict(request: Request, error: IntegrityError) -> JSONResponse:
                 "message": "The data changed or conflicts with a protected record. "
                 "Review and retry.",
             }
+        },
+    )
+
+
+@app.exception_handler(RequestValidationError)
+def invalid_request(request: Request, error: RequestValidationError) -> JSONResponse:
+    return JSONResponse(
+        status_code=422,
+        content={
+            "detail": [
+                {key: item[key] for key in ("loc", "type", "msg")}
+                for item in error.errors()
+            ]
         },
     )

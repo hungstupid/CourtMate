@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import {
   Badge,
@@ -12,8 +12,50 @@ import {
 import type { FormSubmit } from '../components/ui'
 import { SportSelect } from '../components/SportSelect'
 import { useResource } from '../lib/use-resource'
+import { useNavigationState } from '../lib/use-navigation-state'
 import type { Court, Slot } from '../lib/types'
-import { interval, localDay, money, toInstant } from '../lib/format'
+import {
+  FIRST_PLAYING_DAY,
+  SCHEDULE_DATETIME_ERROR,
+  interval,
+  isScheduleDateTime,
+  localDay,
+  money,
+  toInstant,
+} from '../lib/format'
+
+function filtersFrom(params: URLSearchParams) {
+  return {
+    q: params.get('q') || '',
+    sport: params.get('sport') || '',
+    area: params.get('area') || '',
+    start: params.get('start') || '',
+    end: params.get('end') || '',
+  }
+}
+
+type Filters = ReturnType<typeof filtersFrom>
+type TimeErrors = Partial<Record<'start' | 'end', string>>
+
+function timeErrors({ start, end }: Filters): TimeErrors {
+  const errors: TimeErrors = {}
+  if (start && !isScheduleDateTime(start)) errors.start = SCHEDULE_DATETIME_ERROR
+  if (end && !isScheduleDateTime(end)) errors.end = SCHEDULE_DATETIME_ERROR
+  if (start && end && !errors.start && !errors.end &&
+      Date.parse(toInstant(end)) <= Date.parse(toInstant(start))) {
+    errors.end = 'Thời điểm kết thúc phải sau bắt đầu.'
+  }
+  return errors
+}
+
+function filterParams(filters: Filters, api = false) {
+  const params = new URLSearchParams()
+  for (const [key, value] of Object.entries(filters)) {
+    const cleaned = value.trim()
+    if (cleaned) params.set(key, api && (key === 'start' || key === 'end') ? toInstant(cleaned) : cleaned)
+  }
+  return params
+}
 
 function SlotPreview({
   court,
@@ -99,32 +141,18 @@ function SlotPreview({
 
 export function CourtsPage() {
   const [params, setParams] = useSearchParams()
-  const [name, setName] = useState(params.get('q') || '')
-  const [sport, setSport] = useState(params.get('sport') || '')
-  const [area, setArea] = useState(params.get('area') || '')
-  const [start, setStart] = useState(params.get('start') || '')
-  const [end, setEnd] = useState(params.get('end') || '')
-  const [error, setError] = useState('')
-  const [preview, setPreview] = useState<Court | null>(null)
-  useEffect(() => {
-    const restore = () => {
-      const next = new URLSearchParams(window.location.search)
-      setName(next.get('q') || '')
-      setSport(next.get('sport') || '')
-      setArea(next.get('area') || '')
-      setStart(next.get('start') || '')
-      setEnd(next.get('end') || '')
-      setError('')
-    }
-    window.addEventListener('popstate', restore)
-    return () => window.removeEventListener('popstate', restore)
-  }, [])
-  const apiParams = new URLSearchParams(params)
-  for (const key of ['start', 'end'])
-    if (apiParams.get(key)) apiParams.set(key, toInstant(apiParams.get(key)!))
+  const applied = filtersFrom(params)
+  const appliedErrors = timeErrors(applied)
+  const [{ filters, errors, preview }, setDraft] = useNavigationState({
+    filters: applied,
+    errors: appliedErrors,
+    preview: null as Court | null,
+  })
+  const valid = !appliedErrors.start && !appliedErrors.end
+  const apiParams = filterParams(applied, true)
   const filtered = apiParams.size > 0
   const resource = useResource<Court[]>(
-    filtered ? `/api/courts?${apiParams}` : '/api/courts',
+    valid ? (filtered ? `/api/courts?${apiParams}` : '/api/courts') : null,
     false
   )
   const sports = useResource<string[]>(
@@ -140,41 +168,29 @@ export function CourtsPage() {
   const sportOptions = [
     ...new Set(sports.data ?? courtsForSports?.map((court) => court.sport)),
   ].sort()
-  function apply(event?: FormSubmit) {
-    event?.preventDefault()
-    if (start && end && end <= start) {
-      setError('Thời điểm kết thúc phải sau bắt đầu.')
+  function apply(event: FormSubmit) {
+    event.preventDefault()
+    const invalid = timeErrors(filters)
+    if (invalid.start || invalid.end) {
+      setDraft({ filters, errors: invalid, preview })
+      const field = event.currentTarget.elements.namedItem(invalid.start ? 'start' : 'end')
+      if (field instanceof HTMLElement) field.focus()
       return
     }
-    setError('')
-    const next = new URLSearchParams()
-    for (const [key, value] of Object.entries({
-      q: name.trim(),
-      sport,
-      area: area.trim(),
-      start,
-      end,
-    }))
-      if (value) next.set(key, value)
-    setParams(next)
+    setParams(filterParams(filters))
+  }
+  function change(field: keyof Filters, value: string) {
+    setDraft({
+      filters: { ...filters, [field]: value },
+      errors: field === 'start' || field === 'end' ? {} : errors,
+      preview,
+    })
   }
   function clear(all: boolean) {
-    setError('')
-    setStart('')
-    setEnd('')
-    const next = new URLSearchParams()
-    for (const [key, value] of Object.entries({
-      q: name.trim(),
-      sport,
-      area: area.trim(),
-    }))
-      if (value) next.set(key, value)
-    if (all) {
-      setName('')
-      setSport('')
-      setArea('')
-      setParams({})
-    } else setParams(next)
+    setParams(all ? {} : filterParams({ ...filters, start: '', end: '' }))
+  }
+  function setPreview(court: Court | null) {
+    setDraft({ filters, errors, preview: court })
   }
   return (
     <>
@@ -208,15 +224,15 @@ export function CourtsPage() {
           <Field label="Tên sân" hint="Nhập tên sân trực tiếp.">
             <input
               name="q"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
+              value={filters.q}
+              onChange={(e) => change('q', e.target.value)}
               placeholder="Nhập tên sân"
               maxLength={150}
             />
           </Field>
           <SportSelect
-            value={sport}
-            onChange={setSport}
+            value={filters.sport}
+            onChange={(value) => change('sport', value)}
             sports={sportOptions}
           />
           <Field
@@ -224,36 +240,38 @@ export function CourtsPage() {
             hint="Nhập địa chỉ hoặc khu vực; không cần GPS."
           >
             <input
-              value={area}
-              onChange={(e) => setArea(e.target.value)}
+              value={filters.area}
+              onChange={(e) => change('area', e.target.value)}
               placeholder="Nhập địa chỉ hoặc khu vực"
               maxLength={300}
             />
           </Field>
           <div className="form-grid time-fields">
-            <Field label="Bắt đầu · tùy chọn" hint="Ngày và giờ · UTC+7">
+            <Field label="Bắt đầu · tùy chọn" hint="Ngày và giờ · UTC+7" error={errors.start}>
               <input
+                name="start"
                 type="datetime-local"
-                value={start}
-                onChange={(e) => setStart(e.target.value)}
+                min={`${FIRST_PLAYING_DAY}T00:00`}
+                max="2100-01-01T00:00"
+                step="any"
+                value={isScheduleDateTime(filters.start) ? filters.start : ''}
+                onChange={(e) => change('start', e.target.value)}
               />
             </Field>
             <Field
               label="Kết thúc · tùy chọn"
               hint="Có thể bỏ trống một hoặc cả hai mốc."
+              error={errors.end}
             >
               <input
+                name="end"
                 type="datetime-local"
-                value={end}
-                onChange={(e) => setEnd(e.target.value)}
-                aria-invalid={Boolean(error)}
-                aria-describedby={error ? 'time-error' : undefined}
+                min={`${FIRST_PLAYING_DAY}T00:00`}
+                max="2100-01-01T00:00"
+                step="any"
+                value={isScheduleDateTime(filters.end) ? filters.end : ''}
+                onChange={(e) => change('end', e.target.value)}
               />
-              {error && (
-                <small id="time-error" className="field-error" role="alert">
-                  {error}
-                </small>
-              )}
             </Field>
           </div>
         </div>
@@ -270,6 +288,9 @@ export function CourtsPage() {
         <button type="button" className="ghost" onClick={() => clear(false)}>
           Chỉ xóa thời gian
         </button>
+        {filterParams(filters).toString() !== filterParams(applied).toString() && (
+          <p className="muted">Chọn Tìm sân để áp dụng bộ lọc đang chỉnh.</p>
+        )}
       </form>
       <div className="section-heading">
         <h2>Khám phá sân chơi</h2>
@@ -283,7 +304,11 @@ export function CourtsPage() {
           không giữ chỗ tại địa điểm thật.
         </p>
       )}
-      {resource.loading ? (
+      {!valid ? (
+        <Empty title="Kiểm tra khoảng thời gian">
+          Chỉnh ngày giờ hoặc xóa thời gian để tìm sân.
+        </Empty>
+      ) : resource.loading ? (
         <Loading>Đang tải sân…</Loading>
       ) : resource.error ? (
         <ErrorNotice message={resource.error} retry={resource.reload} />

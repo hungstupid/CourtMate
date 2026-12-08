@@ -254,20 +254,27 @@ def test_concurrent_confirmations_keep_quotes_for_disjoint_slots(race_data):
         assert set(claimed) == set(race_data["slots"][:2])
 
 
-def test_ten_real_connections_confirm_only_one_whole_overlapping_booking(race_data):
+@pytest.mark.parametrize("race", ["single_slot", "multi_slot", "mixed"])
+def test_ten_real_connections_confirm_only_one_whole_overlapping_booking(
+    race_data, race
+):
     slots = race_data["slots"]
-    selections = [
-        slots[:2],
-        slots[1:2],
-        slots[1:3],
-        slots[:3],
-        slots[1:],
-        slots[:2],
-        slots[1:2],
-        slots[1:3],
-        slots,
-        slots[1:],
-    ]
+    selections = {
+        "single_slot": [slots[1:2]] * 10,
+        "multi_slot": [slots[:2], slots[1:3], slots[1:]] * 3 + [slots],
+        "mixed": [
+            slots[:2],
+            slots[1:2],
+            slots[1:3],
+            slots[:3],
+            slots[1:],
+            slots[:2],
+            slots[1:2],
+            slots[1:3],
+            slots,
+            slots[1:],
+        ],
+    }[race]
     operations = []
     for player_id, selected in zip(race_data["players"], selections, strict=True):
         quote = quote_for(race_data, player_id, selected)

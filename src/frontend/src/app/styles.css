@@ -1292,12 +1292,44 @@ dialog::backdrop {
   border-color: var(--cm-line);
 }
 
+.court-map-action {
+  margin-top: 12px;
+}
+
+.map-details {
+  display: grid;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.map-details p,
+.map-details .field,
+.map-details .actions {
+  margin: 0;
+}
+.map-details > .button,
+.map-details > button {
+  justify-self: start;
+}
 .court-map {
   width: 100%;
-  height: 240px;
+  height: clamp(180px, 34vh, 260px);
   border: 1px solid var(--cm-line);
   border-radius: 12px;
-  margin: 16px 0;
+}
+
+.maintenance-impact {
+  padding: 0;
+  list-style: none;
+  max-height: 36vh;
+  overflow-y: auto;
+}
+.maintenance-impact li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--cm-line);
 }
 
 .court-card h3,

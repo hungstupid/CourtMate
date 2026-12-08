@@ -208,27 +208,32 @@ def test_unavailable_slots_never_create_booking(booking_data, mode):
     assert count(d.session, Booking) == count(d.session, SlotClaim) == 0
 
 
-def test_quote_change_rejects_every_slot_and_returns_fresh_review(booking_data):
+@pytest.mark.parametrize("new_prices", [(100_000, 130_000), (110_000, 110_000)])
+def test_quote_change_rejects_every_slot_and_returns_fresh_review(
+    booking_data, new_prices
+):
     d = booking_data
     slots = [publish(d), publish(d, START + timedelta(hours=1), price=120_000)]
     ids = [slot.id for slot in slots]
     before = bookings.review_booking(d.session, d.player, ids, fixed_clock)
-    courts.update_slot(
-        d.session, d.owner, slots[1].id, {"price_vnd": 130_000}, clock=fixed_clock
-    )
+    assert before["total_price_vnd"] == 220_000
+    for slot, price in zip(slots, new_prices, strict=True):
+        if slot.price_vnd != price:
+            courts.update_slot(
+                d.session, d.owner, slot.id, {"price_vnd": price}, clock=fixed_clock
+            )
     with pytest.raises(HTTPException) as error:
         bookings.confirm_booking(d.session, d.player, ids, before["quote"], fixed_clock)
     assert error.value.status_code == 409
     assert error.value.detail["code"] == "QUOTE_CHANGED"
-    assert error.value.detail["review"]["total_price_vnd"] == 230_000
+    refreshed = error.value.detail["review"]
+    assert refreshed["total_price_vnd"] == sum(new_prices)
+    assert [row["price_vnd"] for row in refreshed["slots"]] == list(new_prices)
     assert count(d.session, Booking) == count(d.session, SlotClaim) == 0
     current = bookings.review_booking(d.session, d.player, ids, fixed_clock)
-    assert (
-        bookings.confirm_booking(
-            d.session, d.player, ids, current["quote"], fixed_clock
-        )["total_price_vnd"]
-        == 230_000
-    )
+    assert bookings.confirm_booking(
+        d.session, d.player, ids, current["quote"], fixed_clock
+    )["total_price_vnd"] == sum(new_prices)
 
 
 def test_quote_is_bound_to_player_and_server_computed_values(booking_data):

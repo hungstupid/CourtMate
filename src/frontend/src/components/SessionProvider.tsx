@@ -17,6 +17,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const auth = firebaseAuth
     if (!auth) return
     let request: AbortController | undefined
+    let expiring = false
     const unsubscribe = onIdTokenChanged(auth, (user) => {
       request?.abort()
       if (!user) {
@@ -35,9 +36,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       })
     }, () => setState({ ...initial, status: 'error', message: 'Không thể tải phiên đăng nhập. Vui lòng thử lại.' }))
     const expire = () => {
+      if (expiring) return
+      expiring = true
       request?.abort()
       setState({ ...initial, status: 'signed-out', message: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.' })
-      void signOut(auth).catch(() => setState({ ...initial, status: 'error', message: 'Vui lòng thử đăng xuất lại.' }))
+      void signOut(auth)
+        .catch(() => setState({ ...initial, status: 'error', message: 'Vui lòng thử đăng xuất lại.' }))
+        .finally(() => { expiring = false })
     }
     window.addEventListener('courtmate:session-expired', expire)
     return () => {

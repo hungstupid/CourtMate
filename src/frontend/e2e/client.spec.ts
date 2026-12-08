@@ -1,5 +1,23 @@
 import { expect, test } from '@playwright/test'
 
+test('Field preserves child accessibility attributes and combines descriptions @a11y', async ({ page }) => {
+  await page.goto('/')
+  await page.evaluate(async () => {
+    // @ts-expect-error Vite serves this local component fixture.
+    const { mountField } = await import('/e2e/fixtures/field.fixture.tsx')
+    const host = document.createElement('section')
+    document.querySelector('main')!.append(host)
+    mountField(host)
+  })
+  const field = page.getByRole('textbox', { name: 'Test address' })
+  await expect(field).toHaveAttribute('id', 'named-field')
+  await expect(field).toHaveAttribute('aria-invalid', 'grammar')
+  await expect(field).toHaveAttribute('aria-errormessage', 'external-error')
+  await expect(field).toHaveAccessibleDescription('External description. Enter a street and city.')
+  const ids = (await field.getAttribute('aria-describedby'))!.split(' ')
+  expect(ids).toHaveLength(2)
+})
+
 test('API client handles HTTP errors without echoing provider payloads', async ({
   page,
 }) => {

@@ -44,6 +44,9 @@ def _quote(player: User, court: Court, slots: list[Slot], prices: dict) -> str:
                 "start": slot.start_at.astimezone(UTC).isoformat(),
                 "end": slot.end_at.astimezone(UTC).isoformat(),
                 "price_vnd": prices[slot.id][0],
+                "offer_id": str(offer["id"])
+                if (offer := prices[slot.id][1]) and offer["eligible"]
+                else None,
             }
             for slot in slots
         ],
@@ -93,8 +96,15 @@ def _locked_selection(
         validate_interval(slot.start_at, slot.end_at, slot=True)
         if playing_date(slot.start_at) != selected_date:
             fail("INVALID_SELECTION", "Selected slots violate the date or time grid.")
-        if slot.start_at <= now or slot_state(session, court, slot, now) != "AVAILABLE":
-            fail("SLOT_UNAVAILABLE", "A selected slot is no longer available.")
+        state = (
+            "STARTED" if slot.start_at <= now else slot_state(session, court, slot, now)
+        )
+        if state != "AVAILABLE":
+            fail(
+                "SLOT_UNAVAILABLE",
+                "A selected slot is no longer available.",
+                reason=state,
+            )
         if slot.price_vnd <= 0:
             fail("SLOT_UNAVAILABLE", "A selected slot has no valid current quote.")
     if any(

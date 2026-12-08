@@ -1,5 +1,5 @@
 import { slotBlockedMessage } from '../lib/messages'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import {
   Badge,
@@ -11,11 +11,17 @@ import {
   PageHeading,
 } from '../components/ui'
 import type { FormSubmit } from '../components/ui'
-import { apiRequest } from '../lib/api'
+import { ApiError, apiRequest } from '../lib/api'
 import { useDraftGuard } from '../lib/draft-context'
 import {
+  FIRST_PLAYING_DAY,
+  LAST_PLAYING_DAY,
+  PLAYING_DAY_ERROR,
+  SCHEDULE_DATETIME_ERROR,
   formValue,
   interval,
+  isPlayingDate,
+  isScheduleDateTime,
   localDay,
   localInput,
   minuteTime,
@@ -330,72 +336,109 @@ function SlotEditor({
 function MaintenanceEditor({
   court,
   day,
-  slots,
   onClose,
   onSave,
 }: {
   court: Court
   day: string
-  slots: Slot[]
   onClose: () => void
   onSave: () => void
 }) {
-  const [range, setRange] = useState<{ start: string; end: string } | null>(
-    null
-  )
+  type Preview = Pick<Maintenance, 'start_at' | 'end_at'> & {
+    slots: Slot[]
+    has_confirmed_booking: boolean
+    revision: string
+  }
+  const [preview, setPreview] = useState<Preview | null>(null)
   const [draft, setDraft] = useState({
     start: `${day}T10:00`,
     end: `${day}T12:00`,
   })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [needsRefresh, setNeedsRefresh] = useState(false)
   const guard = useDraftGuard(busy)
-  async function save() {
+  const summary = useRef<HTMLHeadingElement>(null)
+  const revision = preview?.revision
+  const path = `/api/owner/courts/${court.id}/maintenance`
+
+  useEffect(() => {
+    if (revision) summary.current?.focus()
+  }, [revision])
+
+  async function loadPreview(start_at: string, end_at: string) {
     setBusy(true)
     setError('')
     try {
-      await apiRequest(`/api/owner/courts/${court.id}/maintenance`, {
+      const next = await apiRequest<Preview>(`${path}/preview`, {
+        method: 'POST',
+        body: { start_at, end_at },
+      })
+      setPreview(next)
+      setNeedsRefresh(false)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Không thể xem ảnh hưởng bảo trì.')
+    } finally {
+      setBusy(false)
+    }
+  }
+  async function save() {
+    if (!preview || preview.has_confirmed_booking || needsRefresh) return
+    setBusy(true)
+    setError('')
+    try {
+      await apiRequest(path, {
         method: 'POST',
         body: {
-          start_at: toInstant(range!.start),
-          end_at: toInstant(range!.end),
+          start_at: preview.start_at,
+          end_at: preview.end_at,
+          preview_revision: preview.revision,
         },
       })
       guard.markClean()
       onSave()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Không thể thêm bảo trì.')
+      if (e instanceof ApiError &&
+          (e.code === 'MAINTENANCE_PREVIEW_CHANGED' || e.code === 'BOOKING_PROTECTED'))
+        setNeedsRefresh(true)
     } finally {
       setBusy(false)
     }
   }
   return (
     <Modal
-      title={range ? 'Xem trước ảnh hưởng bảo trì' : 'Thêm bảo trì'}
+      title={preview ? 'Xem trước ảnh hưởng bảo trì' : 'Thêm bảo trì'}
       onClose={() => {
         if (!busy) guard.protect(onClose)
       }}
     >
-      {!range ? (
+      {!preview ? (
         <form
           onChangeCapture={guard.markDirty}
           onSubmit={(e) => {
             e.preventDefault()
-            const data = new FormData(e.currentTarget)
-            const start = formValue(data, 'start')
-            const end = formValue(data, 'end')
-            if (end <= start) setError('Kết thúc phải sau bắt đầu.')
-            else {
-              setError('')
-              guard.markDirty()
-              setRange({ start, end })
+            if (!isScheduleDateTime(draft.start) || !isScheduleDateTime(draft.end)) {
+              setError(SCHEDULE_DATETIME_ERROR)
+              return
             }
+            const start = toInstant(draft.start)
+            const end = toInstant(draft.end)
+            if (Date.parse(end) <= Date.parse(start)) {
+              setError('Kết thúc phải sau bắt đầu.')
+              return
+            }
+            guard.markDirty()
+            void loadPreview(start, end)
           }}
         >
           <Field label="Bắt đầu bảo trì">
             <input
               name="start"
               type="datetime-local"
+              min={`${FIRST_PLAYING_DAY}T00:00`}
+              max="2100-01-01T00:00"
+              disabled={busy}
               value={draft.start}
               onChange={(event) =>
                 setDraft((old) => ({ ...old, start: event.target.value }))
@@ -407,6 +450,9 @@ function MaintenanceEditor({
             <input
               name="end"
               type="datetime-local"
+              min={`${FIRST_PLAYING_DAY}T00:00`}
+              max="2100-01-01T00:00"
+              disabled={busy}
               value={draft.end}
               onChange={(event) =>
                 setDraft((old) => ({ ...old, end: event.target.value }))
@@ -415,42 +461,48 @@ function MaintenanceEditor({
             />
           </Field>
           {error && <ErrorNotice message={error} />}
-          <button>Xem trước ảnh hưởng</button>
+          <button disabled={busy}>{busy ? 'Đang kiểm tra…' : 'Xem trước ảnh hưởng'}</button>
         </form>
       ) : (
         <>
           <p>
             {court.name} ·{' '}
-            {interval(toInstant(range.start), toInstant(range.end))}
+            {interval(preview.start_at, preview.end_at)}
           </p>
-          <p>Slot bị ảnh hưởng:</p>
-          <ul>
-            {slots
-              .filter(
-                (slot) =>
-                  new Date(slot.start_at) < new Date(toInstant(range.end)) &&
-                  new Date(slot.end_at) > new Date(toInstant(range.start))
-              )
-              .map((slot) => (
+          <h3 ref={summary} tabIndex={-1}>Slot giao với khoảng bảo trì</h3>
+          {preview.slots.length ? (
+            <ul className="maintenance-impact">
+              {preview.slots.map((slot) => (
                 <li key={slot.id}>
-                  {interval(slot.start_at, slot.end_at)} ·{' '}
+                  <span>{interval(slot.start_at, slot.end_at)}</span>
                   <Badge status={slot.status} />
                 </li>
               ))}
-          </ul>
-          <p className="muted">
-            Không thể tạo bảo trì giao với lượt đặt đã xác nhận. Lịch cũ được
-            giữ nguyên nếu thao tác không thành công.
-          </p>
+            </ul>
+          ) : (
+            <p className="muted">Khoảng này chưa có slot nào được công bố.</p>
+          )}
+          {preview.has_confirmed_booking && (
+            <ErrorNotice message="Khung giờ đã có lượt đặt xác nhận. Chọn khoảng bảo trì khác hoặc tải lại ảnh hưởng." />
+          )}
           {error && <ErrorNotice message={error} />}
           <div className="actions">
-            <button disabled={busy} onClick={() => void save()}>
+            <button disabled={busy || needsRefresh || preview.has_confirmed_booking} onClick={() => void save()}>
               {busy ? 'Đang lưu…' : 'Xác nhận bảo trì'}
             </button>
+            {(needsRefresh || preview.has_confirmed_booking) && (
+              <button className="secondary" disabled={busy} onClick={() => void loadPreview(preview.start_at, preview.end_at)}>
+                Tải lại ảnh hưởng
+              </button>
+            )}
             <button
               className="ghost"
               disabled={busy}
-              onClick={() => setRange(null)}
+              onClick={() => {
+                setPreview(null)
+                setError('')
+                setNeedsRefresh(false)
+              }}
             >
               Chỉnh khoảng thời gian
             </button>
@@ -1009,7 +1061,6 @@ function DailySchedule({ court, day }: { court: Court; day: string }) {
         <MaintenanceEditor
           court={court}
           day={day}
-          slots={slots.data || []}
           onClose={() => setEditor(null)}
           onSave={refresh}
         />
@@ -1023,6 +1074,7 @@ export function SchedulePage() {
   const courts = useResource<Court[]>('/api/owner/courts')
   const courtId = params.get('court') || courts.data?.[0]?.id
   const day = params.get('date') || localDay()
+  const validDay = isPlayingDate(day)
   const court = courts.data?.find((value) => value.id === courtId)
   function select(key: string, value: string) {
     const next = new URLSearchParams(params)
@@ -1060,20 +1112,23 @@ export function SchedulePage() {
                 ))}
               </select>
             </Field>
-            <Field label="Ngày xem lịch">
+            <Field label="Ngày xem lịch" error={validDay ? undefined : PLAYING_DAY_ERROR}>
               <input
                 type="date"
+                min={FIRST_PLAYING_DAY}
+                max={LAST_PLAYING_DAY}
                 required
-                value={day}
+                value={validDay ? day : ''}
                 onChange={(e) => {
                   if (e.target.value) select('date', e.target.value)
                 }}
               />
             </Field>
           </div>
-          {court ? (
+          {court && validDay && (
             <DailySchedule key={`${court.id}-${day}`} court={court} day={day} />
-          ) : (
+          )}
+          {!court && (
             <ErrorNotice message="Sân không thuộc tài khoản của bạn." />
           )}
         </>

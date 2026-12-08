@@ -1,11 +1,14 @@
 """Prepare one disposable local k6 fixture through real Firebase/API requests."""
 
+import argparse
 import json
 import os
 import sys
+import tempfile
 import uuid
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -14,10 +17,22 @@ from app.scripts.reset_test import ensure_test_database
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--output", type=Path, default=Path("/tmp/courtmate-nfr-fixture.json")
+    )
+    output = parser.parse_args().output
     ensure_test_database()
     marker = "e2e-" + uuid.uuid4().hex
     base = os.environ.get("BENCH_API_URL", "http://localhost:8017")
-    if not base.startswith(("http://localhost:", "http://127.0.0.1:")):
+    target = urlsplit(base)
+    if (
+        target.scheme != "http"
+        or target.hostname not in {"127.0.0.1", "localhost"}
+        or not target.port
+        or target.username is not None
+        or target.path or target.query or target.fragment
+    ):
         raise SystemExit("Local API only.")
     tokens = []
     with (
@@ -99,10 +114,9 @@ def main():
             "slots": [row["id"] for row in result.json()],
             "tokens": tokens[1:],
         }
-    path = Path("/tmp/courtmate-nfr-fixture.json")
-    path.write_text(json.dumps(fixture))
-    path.chmod(0o600)
-    Path("/tmp/courtmate-nfr-marker.txt").write_text(marker)
+    with tempfile.NamedTemporaryFile(mode="w", dir=output.parent, delete=False) as file:
+        json.dump(fixture, file)
+    os.replace(file.name, output)
     print(
         "Prepared 30 Players, 1 Owner, 1 court and 8 slots in the guarded local "
         "test database; credentials not logged."

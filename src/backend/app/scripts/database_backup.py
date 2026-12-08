@@ -4,6 +4,7 @@ import argparse
 import os
 import subprocess
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from sqlalchemy.engine import make_url
 
@@ -59,22 +60,26 @@ def main() -> None:
         command.extend(["-e", key])
     command.append("db")
     if args.action == "export":
-        descriptor = os.open(args.file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-        with os.fdopen(descriptor, "wb") as output:
-            result = subprocess.run(
-                [*command, "pg_dump", "--format=custom", "--no-owner", "--no-acl"],
-                env=env,
-                cwd=REPO_ROOT,
-                stdout=output,
-                stderr=subprocess.PIPE,
-            )
-        args.file.chmod(0o600)
+        with TemporaryDirectory(dir=args.file.parent) as directory:
+            backup = Path(directory) / "database.dump"
+            with backup.open("wb") as output:
+                result = subprocess.run(
+                    [*command, "pg_dump", "--format=custom", "--no-owner", "--no-acl"],
+                    env=env,
+                    cwd=REPO_ROOT,
+                    stdout=output,
+                    stderr=subprocess.PIPE,
+                )
+            if not result.returncode:
+                backup.chmod(0o600)
+                backup.replace(args.file)
     else:
         with args.file.open("rb") as source:
             result = subprocess.run(
                 [
                     *command,
                     "pg_restore",
+                    "--single-transaction",
                     "--clean",
                     "--if-exists",
                     "--no-owner",
