@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { actor, api, password } from './review-fixtures'
 
 test('Field preserves child accessibility attributes and combines descriptions @a11y', async ({ page }) => {
   await page.goto('/')
@@ -161,4 +162,55 @@ test('session outage, retry and expiry fail closed', async ({ page }) => {
   await expect(
     page.getByRole('heading', { name: 'Thông tin cá nhân' })
   ).toHaveCount(0)
+})
+
+test('a late 401 for the previous identity leaves the new login active', async ({ browser }) => {
+  const previous = await actor(browser, 'late-auth-old')
+  const next = await actor(browser, 'late-auth-new', true)
+  const arrived = Promise.withResolvers<void>()
+  const release = Promise.withResolvers<void>()
+  const { page } = previous
+  try {
+    await page.goto('/profile')
+    await expect(page.getByLabel('Email', { exact: true })).toHaveValue(previous.email)
+    await page.route('**/api/session-regression', async (route) => {
+      if (route.request().method() === 'OPTIONS') {
+        return route.fulfill({ status: 204, headers: {
+          'Access-Control-Allow-Origin': 'http://localhost:5173',
+          'Access-Control-Allow-Headers': 'authorization',
+        } })
+      }
+      arrived.resolve()
+      await release.promise
+      await route.fulfill({ status: 401, json: {}, headers: {
+        'Access-Control-Allow-Origin': 'http://localhost:5173',
+      } })
+    })
+    const oldResponse = page.evaluate(async () => {
+      // @ts-expect-error Vite serves the real client module in local E2E.
+      const { apiRequest } = await import('/src/lib/api.ts')
+      try {
+        await apiRequest('/api/session-regression')
+      } catch (error) {
+        return (error as { status: number }).status
+      }
+    })
+    await arrived.promise
+    await page.getByRole('button', { name: 'Đăng xuất' }).click()
+    await expect(page).toHaveURL('/login')
+    await page.getByLabel('Email', { exact: true }).fill(next.email)
+    await page.getByLabel('Mật khẩu', { exact: true }).fill(password)
+    await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click()
+    await expect(page.getByLabel('Email', { exact: true })).toHaveValue(next.email)
+    release.resolve()
+    expect(await oldResponse).toBe(401)
+    const expected = await api(next.page, '/api/me')
+    expect(await api(page, '/api/me')).toEqual(expected)
+    await expect(page).toHaveURL('/profile')
+    await expect(page.getByRole('alert').filter({ hasText: 'hết hạn' })).toHaveCount(0)
+  } finally {
+    release.resolve()
+    await previous.context.close()
+    await next.context.close()
+  }
 })

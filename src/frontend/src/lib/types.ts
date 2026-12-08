@@ -49,6 +49,7 @@ export type Availability = {
   maintenance: Maintenance[]
 }
 export type Review = {
+  confirmation_id?: string
   court_id: string
   slot_ids: string[]
   slots: Pick<Slot, 'id' | 'start_at' | 'end_at' | 'price_vnd'>[]

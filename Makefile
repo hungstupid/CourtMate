@@ -23,7 +23,7 @@ test-api:
 test-web:
 	cd src/frontend && npm run lint && npm run typecheck && npm run build
 e2e:
-	cd src/frontend && npm run test:e2e
+	bash scripts/ci-integration.sh
 a11y:
 	cd src/frontend && npm run test:a11y
 load:

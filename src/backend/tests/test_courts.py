@@ -12,7 +12,7 @@ from app.api.courts import CourtCreate, CourtPatch, SlotCreate, SlotPatch
 from app.core.auth import current_user
 from app.db.models import Booking, Court, MaintenanceBlock, OperatingHours, Slot, User
 from app.main import app
-from app.services import courts
+from app.services import bookings, courts
 from app.services.common import (
     LOCAL_TZ,
     get_clock,
@@ -313,6 +313,43 @@ def test_maintenance_preview_covers_multiple_days_and_rejects_changed_slots(
         str(second.id): "BLOCKED",
         str(right.id): "AVAILABLE",
     }
+
+
+def test_maintenance_without_optional_revision_still_protects_bookings(
+    api_client, db_session, graph
+):
+    owner, _, player, venue = graph
+    app.dependency_overrides[get_clock] = lambda: clock
+    app.dependency_overrides[current_user] = lambda: owner
+    path = f"/api/owner/courts/{venue.id}/maintenance"
+    interval_data = {
+        "start_at": start(11).isoformat(),
+        "end_at": start(12).isoformat(),
+    }
+    slot = courts.publish_slot(
+        db_session,
+        owner,
+        venue.id,
+        {"start_at": start(11), "end_at": start(12), "price_vnd": 100_000},
+        clock=clock,
+    )
+    assert (
+        api_client.post(f"{path}/preview", json=interval_data).json()[
+            "has_confirmed_booking"
+        ]
+        is False
+    )
+    quote = bookings.review_booking(db_session, player, [slot.id], clock)
+    accepted = bookings.confirm_booking(
+        db_session, player, [slot.id], quote["quote"], clock
+    )
+    rejected = api_client.post(path, json=interval_data)
+    assert rejected.status_code == 409
+    assert rejected.json()["detail"]["code"] == "BOOKING_PROTECTED"
+    assert api_client.get(path).json() == []
+    assert (
+        bookings.player_booking(db_session, player, accepted["id"], clock) == accepted
+    )
 
 
 def test_time_search_and_preview_evaluate_availability_in_sql(

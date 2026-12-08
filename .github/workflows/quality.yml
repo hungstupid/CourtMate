@@ -9,6 +9,10 @@ on:
         type: boolean
         default: false
         description: Run the isolated 30-user PA4 workload after regressions
+      backup:
+        type: boolean
+        default: false
+        description: Verify a backup and restore in a disposable local database
 permissions:
   contents: read
 concurrency:
@@ -64,6 +68,7 @@ jobs:
       VITE_FIREBASE_AUTH_EMULATOR_URL: http://127.0.0.1:9099
       COURTMATE_ARTIFACT_DIR: ${{ github.workspace }}/test-results/quality
       COURTMATE_RUN_PERFORMANCE: ${{ inputs.performance == true }}
+      COURTMATE_RUN_BACKUP: ${{ inputs.backup == true }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -79,7 +84,11 @@ jobs:
       - run: uv python install 3.12
       - run: uv sync --locked
         working-directory: src/backend
-      - run: uv run ruff check . && uv run ruff format --check .
+      - name: Backend lint and format
+        run: |
+          files=(. ../../scripts/{e2e-server,nfr-verify,check-backup}.py)
+          uv run ruff check "${files[@]}"
+          uv run ruff format --check "${files[@]}"
         working-directory: src/backend
       - run: uv run alembic upgrade head && uv run alembic upgrade head
         working-directory: src/backend

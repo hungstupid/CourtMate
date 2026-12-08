@@ -3,8 +3,9 @@
 import hashlib
 import hmac
 import json
+from collections import defaultdict
 from datetime import UTC, datetime, timedelta
-from uuid import UUID
+from uuid import NAMESPACE_OID, UUID, uuid5
 
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
@@ -56,9 +57,15 @@ def _quote(player: User, court: Court, slots: list[Slot], prices: dict) -> str:
     ).hexdigest()
 
 
-def _locked_selection(
-    session: Session, player: User, slot_ids: list[UUID], clock: Clock
-) -> tuple[Court, list[Slot], datetime]:
+def _confirmation_id(quote: str) -> UUID:
+    # The review binds this quote to a Player, court, ordered slots and revisions.
+    # Use the existing booking key to recover a committed confirmation by ID.
+    return uuid5(NAMESPACE_OID, f"courtmate.booking-confirmation:{quote}")
+
+
+def _locked_selection_court(
+    session: Session, player: User, slot_ids: list[UUID]
+) -> Court:
     _player(player)
     if not 1 <= len(slot_ids) <= 4 or len(set(slot_ids)) != len(slot_ids):
         fail("INVALID_SELECTION", "Select one to four distinct published slots.", 422)
@@ -70,8 +77,12 @@ def _locked_selection(
     court_ids = {row.court_id for row in destinations}
     if len(court_ids) != 1:
         fail("INVALID_SELECTION", "All selected slots must belong to the same court.")
-    court_id = court_ids.pop()
-    court = lock_court(session, court_id)
+    return lock_court(session, court_ids.pop())
+
+
+def _locked_selection(
+    session: Session, court: Court, slot_ids: list[UUID], clock: Clock
+) -> tuple[list[Slot], datetime]:
     # Every writer for this court takes its row lock before checking eligibility.
     # Lock slots by UUID independently of their display order to keep lock order stable.
     slots = list(
@@ -88,8 +99,6 @@ def _locked_selection(
         fail("SLOT_NOT_FOUND", "A selected slot does not exist.", 404)
     if not court.active:
         fail("COURT_INACTIVE", "This court is unavailable for new bookings.")
-    if any(slot.court_id != court.id for slot in slots):
-        fail("INVALID_SELECTION", "All selected slots must belong to the same court.")
     slots.sort(key=lambda slot: (slot.start_at, slot.id))
     selected_date = playing_date(slots[0].start_at)
     for slot in slots:
@@ -127,7 +136,7 @@ def _locked_selection(
     )
     if conflict is not None:
         fail("BOOKING_CONFLICT", "The selected interval is already booked.")
-    return court, slots, now
+    return slots, now
 
 
 def _review(
@@ -137,6 +146,7 @@ def _review(
     total = sum(price for price, _ in prices.values())
     if total > 2**63 - 1:
         fail("QUOTE_TOTAL_TOO_LARGE", "The combined quote exceeds the VND limit.", 422)
+    quote = _quote(player, court, slots, prices)
     return {
         "court_id": court.id,
         "slot_ids": [slot.id for slot in slots],
@@ -158,14 +168,16 @@ def _review(
             (slots[-1].end_at - slots[0].start_at).total_seconds() / 60
         ),
         "total_price_vnd": total,
-        "quote": _quote(player, court, slots, prices),
+        "quote": quote,
+        "confirmation_id": _confirmation_id(quote),
     }
 
 
 def review_booking(
     session: Session, player: User, slot_ids: list[UUID], clock: Clock = database_now
 ) -> dict:
-    court, slots, now = _locked_selection(session, player, slot_ids, clock)
+    court = _locked_selection_court(session, player, slot_ids)
+    slots, now = _locked_selection(session, court, slot_ids, clock)
     return _review(session, player, court, slots, now)
 
 
@@ -187,13 +199,25 @@ def _serialize(session: Session, booking: Booking, now: datetime) -> dict:
             .order_by(BookingSlot.position)
         )
     )
+    court = session.get(Court, booking.court_id)
+    room_id = session.scalar(select(Room.id).where(Room.booking_id == booking.id))
+    return _booking_view(booking, court, snapshots, room_id, now)
+
+
+def _booking_view(
+    booking: Booking,
+    court: Court,
+    snapshots: list[BookingSlot],
+    room_id: UUID | None,
+    now: datetime,
+) -> dict:
     can_cancel, reason = _cancellation(booking, now)
     return {
         "id": booking.id,
         "court_id": booking.court_id,
-        "court_name": session.get(Court, booking.court_id).name,
-        "court_max_players": session.get(Court, booking.court_id).max_players,
-        "room_id": session.scalar(select(Room.id).where(Room.booking_id == booking.id)),
+        "court_name": court.name,
+        "court_max_players": court.max_players,
+        "room_id": room_id,
         "player_id": booking.player_id,
         "start_at": booking.start_at,
         "end_at": booking.end_at,
@@ -214,11 +238,49 @@ def _serialize(session: Session, booking: Booking, now: datetime) -> dict:
         ],
         "can_create_room": booking.status == "CONFIRMED"
         and booking.start_at > now
-        and session.scalar(select(Room.id).where(Room.booking_id == booking.id))
-        is None,
+        and room_id is None,
         "can_cancel": can_cancel,
         "cancellation_reason": reason,
     }
+
+
+def _booking_views(
+    session: Session, bookings: list[Booking], now: datetime
+) -> list[dict]:
+    if not bookings:
+        return []
+    ids = [booking.id for booking in bookings]
+    courts = {
+        court.id: court
+        for court in session.scalars(
+            select(Court).where(
+                Court.id.in_({booking.court_id for booking in bookings})
+            )
+        )
+    }
+    room_ids = {
+        booking_id: room_id
+        for booking_id, room_id in session.execute(
+            select(Room.booking_id, Room.id).where(Room.booking_id.in_(ids))
+        )
+    }
+    snapshots = defaultdict(list)
+    for slot in session.scalars(
+        select(BookingSlot)
+        .where(BookingSlot.booking_id.in_(ids))
+        .order_by(BookingSlot.position)
+    ):
+        snapshots[slot.booking_id].append(slot)
+    return [
+        _booking_view(
+            booking,
+            courts[booking.court_id],
+            snapshots[booking.id],
+            room_ids.get(booking.id),
+            now,
+        )
+        for booking in bookings
+    ]
 
 
 def confirm_booking(
@@ -228,7 +290,21 @@ def confirm_booking(
     quote: str,
     clock: Clock = database_now,
 ) -> dict:
-    court, slots, now = _locked_selection(session, player, slot_ids, clock)
+    court = _locked_selection_court(session, player, slot_ids)
+    booking_id = _confirmation_id(quote)
+    existing = session.scalar(
+        select(Booking).where(
+            Booking.id == booking_id,
+            Booking.player_id == player.id,
+            Booking.court_id == court.id,
+            Booking.status == "CONFIRMED",
+        )
+    )
+    if existing is not None:
+        receipt = _serialize(session, existing, clock(session))
+        if {row["slot_id"] for row in receipt["slots"]} == set(slot_ids):
+            return receipt
+    slots, now = _locked_selection(session, court, slot_ids, clock)
     review = _review(session, player, court, slots, now)
     if not hmac.compare_digest(quote, review["quote"]):
         # Fresh quotes are returned only after the whole selection revalidates.
@@ -241,6 +317,7 @@ def confirm_booking(
         )
     court.version += 1
     booking = Booking(
+        id=booking_id,
         court_id=court.id,
         player_id=player.id,
         start_at=slots[0].start_at,
@@ -282,8 +359,8 @@ def player_bookings(
         .where(Booking.player_id == player.id)
         .order_by(Booking.created_at.desc(), Booking.id.desc())
         .limit(10)
-    )
-    return [_serialize(session, booking, now) for booking in bookings]
+    ).all()
+    return _booking_views(session, list(bookings), now)
 
 
 def player_booking(
@@ -360,13 +437,15 @@ def cancel_booking(
     return _serialize(session, booking, now)
 
 
-def _owner_view(session: Session, booking: Booking, now: datetime) -> dict:
-    result = _serialize(session, booking, now)
-    player = session.get(User, booking.player_id)
-    result["player_contact"] = {
+def _contact(player: User) -> dict:
+    return {
         "registration_email": registration_email(player),
         "display_name": player.display_name or None,
     }
+
+
+def _owner_view(result: dict, contact: dict) -> dict:
+    result["player_contact"] = contact
     for key in ("player_id", "can_cancel", "cancellation_reason"):
         result.pop(key)
     return result
@@ -377,13 +456,30 @@ def owner_bookings(
 ) -> list[dict]:
     _owner(owner)
     now = clock(session)
-    bookings = session.scalars(
-        select(Booking)
-        .join(Court, Court.id == Booking.court_id)
-        .where(Court.owner_id == owner.id)
-        .order_by(Booking.created_at.desc(), Booking.id.desc())
+    bookings = list(
+        session.scalars(
+            select(Booking)
+            .join(Court, Court.id == Booking.court_id)
+            .where(Court.owner_id == owner.id)
+            .order_by(Booking.created_at.desc(), Booking.id.desc())
+        )
     )
-    return [_owner_view(session, booking, now) for booking in bookings]
+    contacts = (
+        {
+            player.id: _contact(player)
+            for player in session.scalars(
+                select(User).where(
+                    User.id.in_({booking.player_id for booking in bookings})
+                )
+            )
+        }
+        if bookings
+        else {}
+    )
+    return [
+        _owner_view(result, contacts[result["player_id"]])
+        for result in _booking_views(session, bookings, now)
+    ]
 
 
 def owner_booking(
@@ -396,4 +492,7 @@ def owner_booking(
     court = session.get(Court, booking.court_id)
     if court.owner_id != owner.id:
         fail("NOT_COURT_OWNER", "This booking belongs to another Court Owner.", 403)
-    return _owner_view(session, booking, clock(session))
+    return _owner_view(
+        _serialize(session, booking, clock(session)),
+        _contact(session.get(User, booking.player_id)),
+    )

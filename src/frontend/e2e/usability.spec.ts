@@ -756,8 +756,11 @@ test('UC-05 injected network error retains review and selection; retry uses the 
     ).toHaveCount(1)
     expect(await api(player.page, '/api/bookings')).toEqual([])
     await player.page.unroute('**/api/bookings')
+    await expect(
+      player.page.getByRole('dialog').getByRole('status')
+    ).toContainText('Chưa xác minh được lượt đặt')
     await player.page
-      .getByRole('button', { name: 'Xác nhận đặt sân', exact: true })
+      .getByRole('button', { name: 'Thử xác nhận lại', exact: true })
       .click()
     await expect(player.page).toHaveURL(/\/bookings\/[a-f0-9-]+$/)
   } finally {

@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test'
-import { actor, court, day, slot } from './review-fixtures'
+import AxeBuilder from '@axe-core/playwright'
+import type { Locator, Page } from '@playwright/test'
+import { actor, api, court, day, slot } from './review-fixtures'
 
 test('TC-019 GPS denial keeps the map, manual directions and booking access', async ({ browser }) => {
   test.skip(Boolean(process.env.E2E_BASE_URL), 'Uses guarded local fixtures.')
@@ -115,6 +117,67 @@ test('TC-020 provider failure and GPS timeout preserve address, manual origin an
     await page.getByRole('link', { name: 'Xem giờ trống' }).click()
     await page.getByLabel('Ngày xem lịch').fill(day)
     await expect(page.getByRole('button', { name: /08:00–09:00/ })).toBeEnabled()
+  } finally {
+    await owner.context.close()
+  }
+})
+
+async function checkDialogFocus(page: Page, dialog: Locator) {
+  for (const key of ['Tab', 'Tab', 'Shift+Tab', 'Tab']) {
+    await page.keyboard.press(key)
+    expect(await dialog.evaluate((node) => node.contains(document.activeElement))).toBe(true)
+    expect(await dialog.evaluate(() => getComputedStyle(document.activeElement!).outlineStyle)).toBe('solid')
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()
+  expect(axe.violations).toEqual([])
+}
+
+test('TC-064 map and maintenance dialogs restore keyboard focus at each baseline width @a11y', async ({ browser, page }) => {
+  const owner = await actor(browser, 'keyboard-owner', true)
+  try {
+    const venue = await court(owner.page, 'Keyboard access')
+    await slot(owner.page, venue.id, 10)
+    // This case isolates keyboard behavior; the provider cases cover network outcomes.
+    await page.route('https://maps.google.com/**', (route) => route.abort())
+    for (const width of [375, 768, 1280]) {
+      await page.setViewportSize({ width, height: 760 })
+      await page.goto(`/courts/${venue.id}`)
+      const openMap = page.getByRole('button', { name: 'Vị trí & chỉ đường' })
+      await openMap.focus()
+      await page.keyboard.press('Space')
+      const map = page.getByRole('dialog', { name: 'Vị trí & chỉ đường' })
+      await expect(map.getByRole('button', { name: 'Đóng hộp thoại' })).toBeFocused()
+      await checkDialogFocus(page, map)
+      await page.keyboard.press('Escape')
+      await expect(map).toHaveCount(0)
+      await expect(openMap).toBeFocused()
+
+      const admin = owner.page
+      await admin.setViewportSize({ width, height: 760 })
+      await admin.goto(`/owner/schedule?court=${venue.id}&date=${day}`)
+      const add = admin.getByRole('button', { name: 'Thêm bảo trì' })
+      await add.focus()
+      await admin.keyboard.press('Enter')
+      const form = admin.getByRole('dialog', { name: 'Thêm bảo trì' })
+      await expect(form.getByRole('button', { name: 'Đóng hộp thoại' })).toBeFocused()
+      await checkDialogFocus(admin, form)
+      const review = form.getByRole('button', { name: 'Xem trước ảnh hưởng' })
+      for (let i = 0; i < 18 && !(await review.evaluate((node) => node === document.activeElement)); i++)
+        await admin.keyboard.press('Tab')
+      await expect(review).toBeFocused()
+      await admin.keyboard.press('Enter')
+      const preview = admin.getByRole('dialog', { name: 'Xem trước ảnh hưởng bảo trì' })
+      await expect(preview.getByRole('heading', { name: 'Slot giao với khoảng bảo trì' })).toBeFocused()
+      await expect(preview.getByRole('listitem')).toContainText('10:00–11:00')
+      await admin.keyboard.press('Escape')
+      const discard = admin.getByRole('button', { name: 'Bỏ thay đổi và tiếp tục', exact: true })
+      await discard.focus()
+      await admin.keyboard.press('Enter')
+      await expect(preview).toHaveCount(0)
+      await expect(add).toBeFocused()
+    }
+    expect(await api(owner.page, `/api/owner/courts/${venue.id}/maintenance`)).toEqual([])
   } finally {
     await owner.context.close()
   }

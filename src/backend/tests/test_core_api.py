@@ -208,9 +208,20 @@ def test_real_http_owner_to_player_booking_cancel_and_rebook(
     assert response.status_code == 201, response.text
     booking = response.json()
     assert booking["total_price_vnd"] == 220_000 and len(booking["slots"]) == 2
+    assert booking["id"] == quote["confirmation_id"]
+    recovered = client.post(
+        "/api/bookings", headers=player, json={**payload, "slot_ids": slots[::-1]}
+    )
+    assert recovered.status_code == 201 and recovered.json() == booking
     with Session(database_engine) as observer:
-        assert observer.get(Booking, uuid.UUID(booking["id"])).status == "CONFIRMED"
-    assert client.post("/api/bookings", headers=player, json=payload).status_code == 409
+        saved = observer.scalars(
+            select(Booking).where(Booking.court_id == uuid.UUID(court_id))
+        ).one()
+        assert str(saved.id) == booking["id"] and saved.status == "CONFIRMED"
+        claims = observer.scalars(
+            select(SlotClaim.slot_id).where(SlotClaim.booking_id == saved.id)
+        ).all()
+        assert {str(slot_id) for slot_id in claims} == set(slots)
     assert client.get("/api/bookings", headers=player).json()[0]["id"] == booking["id"]
     assert (
         client.get(f"/api/bookings/{booking['id']}", headers=other_player).status_code

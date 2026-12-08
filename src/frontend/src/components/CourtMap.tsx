@@ -20,6 +20,7 @@ function MapPreview({ name, address }: { name: string; address: string }) {
         className="court-map"
         title={`Bản đồ ${name}`}
         aria-describedby={helpId}
+        tabIndex={-1}
         src={`https://maps.google.com/maps?q=${encodeURIComponent(address)}&output=embed`}
         referrerPolicy="no-referrer"
         // Cross-origin load can also fire for a blocked/error document. Never

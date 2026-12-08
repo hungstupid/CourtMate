@@ -16,6 +16,7 @@ const conflicts = new Counter('srs_expected_conflicts')
 const failures = new Counter('srs_unexpected_failures')
 const successes = new Counter('srs_successful_requests')
 const requests = new Counter('srs_steady_requests')
+const operations = ['search', 'detail', 'availability', 'preview', 'review', 'confirm', 'cancel']
 export const options = {
   scenarios: {
     warmup: { executor: 'constant-vus', vus: 30, duration: '5s', gracefulStop: '0s' },
@@ -25,9 +26,9 @@ export const options = {
     srs_read_ms: ['p(95)<800'],
     srs_write_ms: ['p(95)<1500'],
     srs_unexpected_errors: ['rate<0.01'],
-    'srs_successful_requests{operation:review}': ['count>0'],
-    'srs_successful_requests{operation:confirm}': ['count>0'],
-    'srs_successful_requests{operation:cancel}': ['count>0'],
+    ...Object.fromEntries(operations.map(operation => [
+      `srs_successful_requests{operation:${operation}}`, ['count>0'],
+    ])),
   },
   discardResponseBodies: false,
 }
@@ -102,10 +103,11 @@ export default function () {
     const review = request('review', 'POST', '/api/bookings/review', 200,
       (quote) => quote.court_id === fixture.court && quote.total_price_vnd === 240000 &&
         quote.duration_minutes === 120 && /^[0-9a-f]{64}$/.test(quote.quote) &&
+        /^[0-9a-f-]{36}$/.test(quote.confirmation_id) &&
         slotList(quote.slots, slot_ids, 'id'), { slot_ids })
     if (review) {
       const confirmation = request('confirm', 'POST', '/api/bookings', 201,
-        (booking) => typeof booking.id === 'string' && booking.court_id === fixture.court &&
+        (booking) => booking.id === review.confirmation_id && booking.court_id === fixture.court &&
           booking.status === 'CONFIRMED' && booking.total_price_vnd === 240000 &&
           slotList(booking.slots, slot_ids, 'slot_id'), { slot_ids, quote: review.quote })
       if (confirmation) {
