@@ -44,8 +44,12 @@ def local_host(host: str) -> bool:
         return False
 
 
+def normalized_host(url: URL) -> str:
+    return (url.host or "").lower().rstrip(".")
+
+
 def destination(url: URL) -> tuple[str, int, str]:
-    host = (url.host or "").lower().rstrip(".")
+    host = normalized_host(url)
     if local_host(host):
         host = "loopback"
     elif host.endswith(".neon.tech"):
@@ -57,7 +61,7 @@ def destination(url: URL) -> tuple[str, int, str]:
 def migration_url(runtime: str, migration: str) -> str:
     runtime_url = postgres_url(runtime, "DATABASE_URL")
     url = postgres_url(migration or runtime, "MIGRATION_DATABASE_URL")
-    if "-pooler." in (url.host or ""):
+    if "-pooler." in normalized_host(url):
         raise RuntimeError("Migrations require a direct PostgreSQL connection.")
     if destination(runtime_url) != destination(url):
         raise RuntimeError("Runtime and migration URLs must target the same database.")

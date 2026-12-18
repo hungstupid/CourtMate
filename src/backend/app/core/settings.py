@@ -7,7 +7,12 @@ from typing import Literal
 from pydantic import SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from app.core.database_urls import local_host, migration_url, postgres_url
+from app.core.database_urls import (
+    local_host,
+    migration_url,
+    normalized_host,
+    postgres_url,
+)
 
 
 class Settings(BaseSettings):
@@ -81,9 +86,8 @@ class Settings(BaseSettings):
                 raise RuntimeError("Production requires a cloud PostgreSQL endpoint.")
             if not self.migration_database_url.get_secret_value():
                 raise RuntimeError("Production requires MIGRATION_DATABASE_URL.")
-            if (runtime.host or "").endswith(".neon.tech") and "-pooler." not in (
-                runtime.host or ""
-            ):
+            host = normalized_host(runtime)
+            if host.endswith(".neon.tech") and "-pooler." not in host:
                 raise RuntimeError(
                     "Production Neon runtime requires the pooled endpoint."
                 )
