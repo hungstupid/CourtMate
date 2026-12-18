@@ -6,6 +6,7 @@ from sqlalchemy import Engine, create_engine
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
+from app.core.database_urls import normalized_host
 from app.core.settings import get_settings
 
 
@@ -35,7 +36,7 @@ def connection_options(value: str) -> dict[str, str | int]:
         "connect_timeout": 10,
         "options": "-c timezone=UTC",
     }
-    if (make_url(value).host or "").endswith(".neon.tech"):
+    if normalized_host(make_url(value)).endswith(".neon.tech"):
         options.update(sslmode="verify-full", sslrootcert=certifi.where())
     return options
 
