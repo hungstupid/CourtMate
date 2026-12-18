@@ -14,18 +14,23 @@ CourtMate is a web application for players to discover sports courts, check avai
 | Player | Search courts, inspect available times, manage reservations and account information |
 | Court Owner | Manage court information, opening schedules and incoming bookings |
 
-The [SRS](https://docs.google.com/document/d/1zL3Ra_0LceKOF_2pZa9iWpq7HIbRtALB/edit) defines 38 Must FR across F01–F07 and F10. F08 profile and F09 offers are included. [PA3](https://docs.google.com/document/d/1b8tVkH3fjPObuf5piq0AejaUdxBCBAa2/edit) defers FR-013 map and directions. Online payments remain outside scope.
+The [SRS](https://docs.google.com/document/d/1zL3Ra_0LceKOF_2pZa9iWpq7HIbRtALB/edit) defines 38 Must FR across F01–F07 and F10. F08 profile and F09 offers are included. [PA3](https://docs.google.com/document/d/1b8tVkH3fjPObuf5piq0AejaUdxBCBAa2/edit) includes optional FR-013 map and directions. Live map acceptance is tracked separately from automated checks. Online payments remain outside scope.
 
 **Development stack:** React + TypeScript + Vite, FastAPI + Python 3.12 + uv, PostgreSQL, and Firebase Authentication. Local database uses Docker; cloud uses Vercel, Render and Neon.
 
 ## Run CourtMate
+
+[PR #118](https://github.com/hungstupid/CourtMate/pull/118) contains the full review candidate. The stacked reviews start from `release/pa5-integration`, which is only the review base. The hosted demo follows `chore/project-bootstrap` until the release cutover. Verify its revision before citing deployment evidence.
 
 Public deployment: [CourtMate](https://courtmate-court-mate.vercel.app) · [API readiness](https://courtmate-api-cs7b.onrender.com/ready).
 
 Install Node 24, uv, Docker Compose with PostgreSQL 17, and the Firebase CLI as listed in the [setup guide](docs/development/setup.md).
 
 ```sh
-git clone --branch chore/project-bootstrap https://github.com/hungstupid/CourtMate.git
+# After PA5 is merged, install from main.
+git clone --branch main https://github.com/hungstupid/CourtMate.git
+# During review, use this command instead of the one above.
+# git clone --branch integration/pa5-complete https://github.com/hungstupid/CourtMate.git
 cd CourtMate
 make setup db-up migrate
 ```

@@ -4,10 +4,13 @@ Stack: React/TypeScript/Vite, FastAPI/Python 3.12/uv, PostgreSQL 17, Firebase Au
 
 ## Clean local setup
 
-Install Node 24/npm, uv, Docker Desktop/Compose, and Firebase CLI 15.34.1 (`npm install -g firebase-tools@15.34.1`). Auth-only emulation does not require Java. Start Docker Desktop, then clone the setup branch and run from the repository root:
+Install Node 24/npm, uv, Docker Desktop/Compose, and Firebase CLI 15.34.1 (`npm install -g firebase-tools@15.34.1`). Auth-only emulation does not require Java. Start Docker Desktop, then choose the release or review clone command below and run from the repository root:
 
 ```bash
-git clone --branch chore/project-bootstrap --single-branch https://github.com/hungstupid/CourtMate.git
+# After PA5 is merged, install from main.
+git clone --branch main https://github.com/hungstupid/CourtMate.git
+# During review, use this command instead of the one above.
+# git clone --branch integration/pa5-complete https://github.com/hungstupid/CourtMate.git
 cd CourtMate
 ```
 
@@ -74,21 +77,17 @@ Registration at `/register` uses Firebase Auth and `POST /api/register`. Choose 
 
 ## Tests and data lifecycle
 
-Start local database and Auth Emulator, then:
+With the local database up, start `make auth-emulator` in a separate terminal. Stop any existing API or Vite server before running the isolated suite.
 
 ```bash
 make test
-cd src/frontend
-npx playwright install chromium
-npm run test:e2e
-npm run test:a11y
-cd ../..
-make load
-make export-demo
-make restore-test
+(cd src/frontend && npx playwright install chromium)
+make e2e
+# Optional full run, including disposable backup/restore and the local k6 workload
+APP_ENV=test COURTMATE_RUN_BACKUP=true COURTMATE_RUN_PERFORMANCE=true make e2e
 ```
 
-Use `BROWSER_CHANNEL=chrome make e2e` when Google Chrome is already installed. Playwright starts/stops its frontend server; the backend and emulator remain explicit prerequisites. Trace/video/screenshots are disabled for authenticated tests to avoid recording credentials/tokens. Database tests roll back per test. `make reset-test` and restore share the same destination guard: PostgreSQL, loopback host, database suffix `_test`, non-production environment, and a destination different from both runtime and migration databases. Driver spelling, user/password and ordinary query options do not make a database distinct. Default port 5432, localhost, IPv4 loopback and IPv6 loopback normalize together; DNS aliases such as `db` are not supported reset targets. Query options overriding host/port/database/service are rejected. Local backup/restore must match the port of this Compose server, preventing pg_restore from silently redirecting a different port. Running tests migrates the isolated database again. Missing database/emulator prerequisites fail integration tests instead of silently skipping them. CI fails if the real integration checks fail; no cloud secret is required.
+Use `BROWSER_CHANNEL=chrome make e2e` when Google Chrome is already installed. The integration script runs pytest, starts an API on the guarded test database and invokes Playwright, including accessibility tests. Playwright starts Vite. Traces and video are off. Local failures can capture screenshots, so inspect artifacts before sharing. Database tests roll back per test. `make reset-test` and restore share the same destination guard: PostgreSQL, loopback host, database suffix `_test`, non-production environment, and a destination different from both runtime and migration databases. Driver spelling, user/password and ordinary query options do not make a database distinct. Default port 5432, localhost, IPv4 loopback and IPv6 loopback normalize together; DNS aliases such as `db` are not supported reset targets. Query options overriding host/port/database/service are rejected. Local backup/restore must match the port of this Compose server, preventing pg_restore from silently redirecting a different port. Running tests migrates the isolated database again. Missing database/emulator prerequisites fail integration tests instead of silently skipping them. CI fails if the real integration checks fail; no cloud secret is required.
 
 Export/restore uses pg_dump/pg_restore inside the CourtMate Docker container. Backups are ignored `.secrets/demo.dump` files; restore is restricted to localhost `_test`. Do not run restore against demo. For Neon export, use its direct URL through ignored configuration; keep the container/client PostgreSQL major version compatible. Cloud data is never reset by ordinary `make test`.
 
