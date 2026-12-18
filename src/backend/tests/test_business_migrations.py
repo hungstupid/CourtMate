@@ -7,6 +7,7 @@ from alembic import command
 from alembic.config import Config
 from alembic.script import ScriptDirectory
 from sqlalchemy import inspect, text
+from sqlalchemy.exc import OperationalError
 
 
 @pytest.mark.parametrize("populated_identity", [False, True])
@@ -72,9 +73,51 @@ def test_business_upgrade_from_empty_or_populated_identity(
             connection.commit()
 
 
-@pytest.mark.parametrize("reason", ["ORGANIZER_CLOSED", None])
+def _migration_snapshot(connection):
+    # Compare all persisted values, including accepted prices, members and claims.
+    rows = {
+        table: connection.scalar(text(f"SELECT jsonb_agg(t) FROM {table} AS t"))
+        for table in (
+            "alembic_version",
+            "users",
+            "courts",
+            "slots",
+            "bookings",
+            "booking_slots",
+            "slot_claims",
+            "rooms",
+            "room_members",
+        )
+    }
+    columns = connection.execute(
+        text("""
+        SELECT table_name, column_name, data_type, is_nullable, column_default
+        FROM information_schema.columns
+        WHERE table_schema = current_schema() AND table_name IN ('slots', 'rooms')
+        ORDER BY table_name, column_name
+    """)
+    ).all()
+    constraints = connection.execute(
+        text("""
+        SELECT conrelid::regclass::text, conname, pg_get_constraintdef(oid)
+        FROM pg_constraint WHERE connamespace = current_schema()::regnamespace
+        ORDER BY 1, 2
+    """)
+    ).all()
+    return rows, columns, constraints
+
+
+@pytest.mark.parametrize(
+    ("reason", "blocked_table"),
+    [
+        (None, None),
+        ("ORGANIZER_CLOSED", None),
+        ("BOOKING_CANCELLED", "slots"),
+        ("PLAY_STARTED", "rooms"),
+    ],
+)
 def test_pa3_upgrade_preserves_legacy_room_and_slot_or_blocks_ambiguity(
-    database_engine, reason
+    database_engine, reason, blocked_table
 ):
     config = Config("alembic.ini")
     schema = "migration_test_" + uuid.uuid4().hex
@@ -123,6 +166,9 @@ def test_pa3_upgrade_preserves_legacy_room_and_slot_or_blocks_ambiguity(
                 )
             )
             connection.commit()
+            baseline_timeout = connection.scalar(text("SHOW lock_timeout"))
+            legacy = _migration_snapshot(connection)
+            connection.commit()
             if reason is None:
                 with pytest.raises(RuntimeError, match="ambiguous or invalid"):
                     command.upgrade(config, "head")
@@ -150,8 +196,35 @@ def test_pa3_upgrade_preserves_legacy_room_and_slot_or_blocks_ambiguity(
                 connection.scalar(text("SELECT price_vnd FROM booking_slots"))
                 == 100_000
             )
+            assert connection.scalar(text("SHOW lock_timeout")) == baseline_timeout
+            head = _migration_snapshot(connection)
             connection.commit()
-            command.downgrade(config, old_head)
+            if blocked_table:
+                # Hold a conflicting reader lock until Alembic returns. An independent
+                # statement timeout bounds the test even if lock_timeout is removed.
+                with database_engine.begin() as blocker:
+                    blocker.exec_driver_sql(
+                        f"LOCK TABLE {schema}.{blocked_table} IN ACCESS SHARE MODE"
+                    )
+                    with pytest.raises(OperationalError) as error, connection.begin():
+                        connection.exec_driver_sql(
+                            "SET LOCAL statement_timeout = '20s'"
+                        )
+                        connection.exec_driver_sql("SET LOCAL lock_timeout = '0'")
+                        command.downgrade(config, old_head)
+                    assert error.value.orig.sqlstate == "55P03"
+                    assert (
+                        connection.scalar(text("SHOW lock_timeout")) == baseline_timeout
+                    )
+                    assert _migration_snapshot(connection) == head
+                    connection.commit()
+
+            with connection.begin():
+                connection.exec_driver_sql("SET LOCAL lock_timeout = '0'")
+                command.downgrade(config, old_head)
+                assert connection.scalar(text("SHOW lock_timeout")) == "5s"
+            assert connection.scalar(text("SHOW lock_timeout")) == baseline_timeout
+            assert _migration_snapshot(connection) == legacy
             assert (
                 connection.scalar(text("SELECT CAST(playing_date AS text) FROM slots"))
                 == "2035-01-01"
@@ -159,6 +232,8 @@ def test_pa3_upgrade_preserves_legacy_room_and_slot_or_blocks_ambiguity(
             assert connection.scalar(text("SELECT closed FROM rooms")) is True
             connection.commit()
             command.upgrade(config, "head")
+            assert _migration_snapshot(connection) == head
+            assert connection.scalar(text("SHOW lock_timeout")) == baseline_timeout
         finally:
             connection.rollback()
             connection.exec_driver_sql("SET search_path TO public")
