@@ -159,3 +159,24 @@ def test_production_rejects_demo_project():
 
     with pytest.raises(ValidationError, match="real Firebase project"):
         config(app_env="production", firebase_auth_emulator_host="")
+
+
+def test_neon_endpoint_checks_use_dns_host_normalization(service_account):
+    from app.db.session import connection_options
+
+    pooled = "postgresql://user@ep-unit-POOLER.aws.NEON.TECH./demo"
+    direct = "postgresql://user@ep-unit.aws.NEON.TECH./demo"
+    for url in (pooled, direct):
+        assert connection_options(url)["sslmode"] == "verify-full"
+    assert migration_url(pooled, direct)
+    with pytest.raises(RuntimeError, match="direct"):
+        migration_url(pooled, pooled)
+    with pytest.raises(RuntimeError, match="pooled"):
+        config(
+            app_env="production",
+            database_url=direct,
+            migration_database_url=direct,
+            firebase_project_id="courtmate-project",
+            firebase_auth_emulator_host="",
+            firebase_service_account_json=service_account,
+        ).validate_runtime()
