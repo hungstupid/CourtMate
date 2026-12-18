@@ -4,6 +4,8 @@
 
 [PA1](https://docs.google.com/document/d/1HvIxWBQigw2EOslvJC_QruAoHZRrhQgO/edit) · [PA2](https://docs.google.com/document/d/1zL3Ra_0LceKOF_2pZa9iWpq7HIbRtALB/edit) · [PA3](https://docs.google.com/document/d/1b8tVkH3fjPObuf5piq0AejaUdxBCBAa2/edit) · [Rubric](https://docs.google.com/document/d/1ztkQ3DTItC-ry2j3lFM4T76Lgo54sE1V/edit)
 
+> Historical November draft. Its TC-01–20 groups, scope decisions and measurements belong to that baseline. For PA5 use the [shared PA4 catalog](https://docs.google.com/document/d/1odVkJPQLldEWvBnl4Ub9XMDrSru28jhv/edit) (TC-001–084), [current FR mapping](requirements-traceability.csv) and the [candidate CI runs](https://github.com/hungstupid/CourtMate/pull/118/checks). The shared PA3 includes FR-013. Confirm manual map and screen-reader results separately. Historical JSON and November measurements do not establish current release results.
+
 ## 1. Member Contribution Assessment
 
 | Member | Evidence available | PA4 contribution |

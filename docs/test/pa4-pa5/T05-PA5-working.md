@@ -2,6 +2,8 @@
 
 **CourtMate | T05 Nexora | 24 November 2026 | Working draft**
 
+> Historical November draft. Its TC-01–20 groups, scope decisions and measurements belong to that baseline. For PA5 use the [shared PA4 catalog](https://docs.google.com/document/d/1odVkJPQLldEWvBnl4Ub9XMDrSru28jhv/edit) (TC-001–084), [current FR mapping](requirements-traceability.csv) and the [candidate CI runs](https://github.com/hungstupid/CourtMate/pull/118/checks). The shared PA3 includes FR-013. Confirm manual map and screen-reader results separately. Historical JSON and November measurements do not establish current release results.
+
 ## 1. Member Contribution Assessment
 
 The team should verify this phase’s assignments and percentages totaling 100% before submission. Earlier PA3 evidence establishes the design handoff. It does not establish individual PA5 hours or percentages.
