@@ -13,11 +13,11 @@ VALID_REASONS = "('ORGANIZER_CLOSED', 'BOOKING_CANCELLED', 'PLAY_STARTED')"
 
 
 def _lock_tables() -> None:
-    # Acquire both locks in the same order before any DDL or backfill.
+    # Wait at most five seconds per lock, without limiting the backfill itself.
+    # Both directions lock slots before rooms, before either table changes.
     connection = op.get_bind()
     connection.execute(sa.text("SET LOCAL lock_timeout = '5s'"))
     connection.execute(sa.text("LOCK TABLE slots, rooms IN ACCESS EXCLUSIVE MODE"))
-
 
 
 def upgrade() -> None:
