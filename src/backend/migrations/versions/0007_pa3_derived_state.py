@@ -12,16 +12,17 @@ LOCAL_DAY = "(start_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date"
 VALID_REASONS = "('ORGANIZER_CLOSED', 'BOOKING_CANCELLED', 'PLAY_STARTED')"
 
 
-def _lock_tables() -> None:
+def _lock_tables() -> sa.Connection:
     # Wait at most five seconds per lock, without limiting the backfill itself.
     # Both directions lock slots before rooms, before either table changes.
     connection = op.get_bind()
     connection.execute(sa.text("SET LOCAL lock_timeout = '5s'"))
     connection.execute(sa.text("LOCK TABLE slots, rooms IN ACCESS EXCLUSIVE MODE"))
+    return connection
 
 
 def upgrade() -> None:
-    _lock_tables()
+    connection = _lock_tables()
     # All pre-0006 closure paths wrote the same flag. A cancelled or past
     # booking cannot prove which event first closed a particular legacy room.
     unsafe_rooms = connection.scalar(
