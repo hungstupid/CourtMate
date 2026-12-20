@@ -1,0 +1,22 @@
+{
+  "commit": "c3fbb6d19c2658b1f7335c6574f3f8c708ab53b0",
+  "run_id": null,
+  "platform": "macOS-14.6.1-arm64-arm-64bit",
+  "workload": {
+    "vus": 30,
+    "warmup_s": 5,
+    "steady_s": 60,
+    "think_s": 1
+  },
+  "courts": 1,
+  "slots": 8,
+  "players": 30,
+  "owners": 1,
+  "booking_status_counts": {
+    "CANCELLED": 142,
+    "CONFIRMED": 1
+  },
+  "overlapping_confirmed_intervals": 0,
+  "complete_snapshots_and_claims": true,
+  "postgres": "17.12"
+}
