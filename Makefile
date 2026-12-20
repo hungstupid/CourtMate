@@ -34,3 +34,11 @@ restore-test:
 	cd src/backend && uv run python -m app.scripts.database_backup restore-test
 reset-test:
 	cd src/backend && uv run python -m app.scripts.reset_test
+
+.PHONY: demo-dry-run demo-refresh demo-seed demo-verify
+demo-dry-run:
+	cd src/backend && uv run python -m app.scripts.demo_refresh
+demo-refresh demo-seed:
+	cd src/backend && uv run python -m app.scripts.demo_refresh --apply
+demo-verify:
+	cd src/backend && uv run python -m app.scripts.demo_refresh --verify
