@@ -160,16 +160,16 @@ test('screen-by-screen usability for Guest, Player and Owner at seven widths @a1
         closes_minute: 1440,
       })),
     })
-    const start = new Date(
-      Math.ceil((Date.now() + 3 * 3600000) / 1800000) * 1800000
-    )
+    // Start on a whole hour so a 60-minute slot never extends past midnight.
+    const hourMs = 60 * 60 * 1000
+    const start = new Date(Math.ceil((Date.now() + 3 * hourMs) / hourMs) * hourMs)
     const deal = await api<Slot>(
       owner.page,
       `/api/owner/courts/${c.id}/slots`,
       'POST',
       {
         start_at: start.toISOString(),
-        end_at: new Date(start.getTime() + 3600000).toISOString(),
+        end_at: new Date(start.getTime() + hourMs).toISOString(),
         price_vnd: 120000,
       }
     )
