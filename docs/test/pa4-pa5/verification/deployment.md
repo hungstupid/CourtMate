@@ -1,4 +1,22 @@
-# CourtMate public smoke check, 21 December 2026
+# CourtMate public smoke checks, 21 December 2026
+
+## PA5 release candidate
+
+At 18:52 ICT both public endpoints reported `d1db2373f2bb026783b5f6ba1ea45459dbd86875`, the merge of PR #125. Its main-branch CI passed 315 pytest items, 70 Playwright scenarios and the Node contract. [CI and test archive](https://github.com/hungstupid/CourtMate/actions/runs/50786960120/artifacts/17432685119)
+
+Render deployed through the `new_commit` trigger after CI. The live deploy ID was `dep-dckgk3cs728c73ctbvo0`. The operator built the checked commit on Vercel using production project settings and verified the candidate's `version.json` before promoting `dpl_98YPDjsFdS5ZzWzDbKrXRoYTPkPe`. The CLI upload required the checked-out Git SHA as a build input because the uploaded bundle excludes the Git directory. The earlier Vercel build remains available as the previous deployment. [Render deployment](https://dashboard.render.com/web/srv-dbg8tmu7bikc73fdlb7g/deploys/dep-dckgk3cs728c73ctbvo0) · [Vercel deployment](https://vercel.com/court-mate/courtmate/98YPDjsFdS5ZzWzDbKrXRoYTPkPe)
+
+| Production check | Observed outcome |
+|---|---|
+| Build identity | [Public version file](https://courtmate-court-mate.vercel.app/version.json) and [API health header](https://courtmate-api-cs7b.onrender.com/health) returned d1db237. |
+| Database readiness and CORS | [Readiness](https://courtmate-api-cs7b.onrender.com/ready) returned HTTP 200 with database OK and the Vercel origin. |
+| Desktop and mobile browsing | At 1280 and 375 px, Chrome rendered ten courts and reloaded a court's detail page with HTTP 200. Both viewports had zero horizontal overflow and zero captured console errors. |
+| Keyboard access on the public frontend | At 375, 768 and 1280 px, first Tab focused Chuyển đến nội dung. Enter moved focus to main. The isolated NVDA run recorded the corresponding spoken link. |
+| Hosted authentication | Existing demo Player and Owner accounts signed in through Firebase and returned the expected profile role. |
+
+The video remains a recording of the original c3fbb6d business flows. The public smoke and NVDA retest verify the later keyboard fix. Vercel promotion was manual. Repository changes for future automatic deployments are tracked separately. [PR #123](https://github.com/hungstupid/CourtMate/pull/123)
+
+## Baseline smoke at c3fbb6d
 
 The [Vercel build](https://courtmate-court-mate.vercel.app/version.json) and the `X-CourtMate-Commit` header on [Render health](https://courtmate-api-cs7b.onrender.com/health) both identified `c3fbb6d19c2658b1f7335c6574f3f8c708ab53b0`. The browser bundle used the HTTPS Render API. No local API endpoint, private key block or PostgreSQL URL was found in the downloaded entry script.
 
