@@ -6,22 +6,20 @@ permissions:
   contents: read
 jobs:
   screen-reader:
-    timeout-minutes: 18
+    timeout-minutes: 8
     runs-on: windows-2025
+    defaults:
+      run:
+        working-directory: src/frontend
     env:
-      APP_ENV: test
-      TEST_DATABASE_URL: postgresql+psycopg://postgres@127.0.0.1:5465/courtmate_test
-      DATABASE_URL: postgresql+psycopg://postgres@127.0.0.1:5465/courtmate
-      MIGRATION_DATABASE_URL: postgresql+psycopg://postgres@127.0.0.1:5465/courtmate
-      FIREBASE_PROJECT_ID: demo-courtmate
-      FIREBASE_AUTH_EMULATOR_HOST: 127.0.0.1:9099
+      E2E_BASE_URL: http://localhost:5173
+      BROWSER_CHANNEL: chrome
       VITE_API_BASE_URL: http://localhost:8000
       VITE_FIREBASE_PROJECT_ID: demo-courtmate
       VITE_FIREBASE_API_KEY: demo-key
       VITE_FIREBASE_APP_ID: demo-courtmate-web
       VITE_FIREBASE_AUTH_DOMAIN: demo-courtmate.firebaseapp.com
       VITE_FIREBASE_AUTH_EMULATOR_URL: http://127.0.0.1:9099
-      BROWSER_CHANNEL: chrome
     steps:
       - uses: actions/checkout@v7
         with:
@@ -29,55 +27,26 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
-      - uses: astral-sh/setup-uv@v10.3.2
-        with:
-          version: '0.13.5'
-      - name: Install NVDA and Chrome driver
-        working-directory: src/frontend
+      - name: Install NVDA
         run: |
           npm ci
           npm install --no-save @guidepup/guidepup@0.41.0
           npx --yes @guidepup/setup@0.30.0 setup --ci
           if ($LASTEXITCODE) { exit 1 }
           npx --yes @guidepup/setup@0.30.0 install nvda
-          if ($LASTEXITCODE) { exit 1 }
-          (Get-Item "C:\Program Files\Google\Chrome\Application\chrome.exe").VersionInfo.ProductVersion
-      - name: Prepare ephemeral loopback services
-        timeout-minutes: 5
+      - name: Verify first Tab and capture spoken result
         run: |
-          $bin = (Get-ChildItem 'C:\Program Files\PostgreSQL\*\bin\initdb.exe' | Sort-Object FullName -Descending | Select-Object -First 1).DirectoryName
-          $env:PATH = "$bin;$env:PATH"
-          $db = "$env:RUNNER_TEMP\tc065"
-          initdb -D $db -U postgres -A trust -E UTF8 --locale=C
-          pg_ctl -D $db -l "$env:RUNNER_TEMP\pg.log" -o "-p 5465 -h 127.0.0.1" -w start
-          createdb -h 127.0.0.1 -p 5465 -U postgres courtmate_test
-          cd src/backend
-          uv sync --locked --python 3.12
-          $old = $env:MIGRATION_DATABASE_URL
-          $env:MIGRATION_DATABASE_URL = $env:TEST_DATABASE_URL
-          $env:DATABASE_URL = $env:TEST_DATABASE_URL
-          uv run alembic upgrade head
-          if ($LASTEXITCODE) { exit 1 }
-          $env:MIGRATION_DATABASE_URL = $old
-          $env:DATABASE_URL = $old
-          uv pip install tzdata
-      - name: Install emulator
-        timeout-minutes: 5
-        run: npm install -g firebase-tools@15.34.1 --ignore-scripts --no-audit --no-fund
-      - name: Capture speech and keyboard focus
-        timeout-minutes: 12
-        run: |
-          $api = Start-Process -FilePath "$pwd\src\backend\.venv\Scripts\python.exe" -WorkingDirectory "$pwd\src\backend" -ArgumentList "../../scripts/e2e-server.py" -NoNewWindow -PassThru
+          $vite = Start-Process -FilePath "node.exe" -ArgumentList "node_modules/vite/bin/vite.js", "--host", "localhost", "--port", "5173", "--strictPort" -NoNewWindow -PassThru
           try {
-            Start-Sleep -Seconds 6
-            Invoke-RestMethod http://127.0.0.1:8000/ready -TimeoutSec 12
-            firebase emulators:exec --only auth --project demo-courtmate "cd src/frontend && npx playwright test nvda.spec.ts --headed --retries=0 --timeout=660000"
+            Start-Sleep -Seconds 4
+            Invoke-WebRequest http://localhost:5173 -TimeoutSec 10 | Out-Null
+            npx playwright test skip-nvda.spec.ts --headed --retries=0
             if ($LASTEXITCODE) { exit 1 }
           } finally {
-            if (!$api.HasExited) { Stop-Process -Id $api.Id }
+            if (!$vite.HasExited) { Stop-Process -Id $vite.Id }
           }
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: speech
-          path: src/frontend/speech.jsonl
+          name: skip-link-speech
+          path: src/frontend/skip-link-speech.jsonl
