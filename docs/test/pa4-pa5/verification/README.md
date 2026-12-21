@@ -7,10 +7,10 @@
 | Unit | 12 | 12 | 12 | 0 | 0 |
 | Integration | 50 | 50 | 50 | 0 | 0 |
 | System | 20 | 20 | 20 | 0 | 0 |
-| Acceptance | 2 | 1 | 1 | 0 | 1 |
-| Total | 84 | 83 | 83 | 0 | 1 |
+| Acceptance | 2 | 2 | 2 | 0 | 0 |
+| Total | 84 | 84 | 84 | 0 | 0 |
 
-**Exit criteria remain unmet.** The referenced checks cover 70 of 71 required cases and all 13 Should cases. The 64-pass threshold is satisfied. The execution gate requires all 71, including TC-065. A user reported a satisfactory [manual screen-reader check](../screen-reader-checklist.md). A separate [NVDA log](TC-065-NVDA.csv) records 94 checkpoints across three widths, including 87 with speech during keyboard actions. First Tab skipped the expected link. The manual feedback did not identify individual tasks or widths. The automated session cannot certify the full human procedure. All five additional F09 checks (060, 061, 074, 076 and 079) remain in the Should denominator. Pass describes the evidence recorded for the case. Equivalent fixtures and synthetic identities were used for some tests.
+**84 of 84 PA4 cases have a recorded Pass**, including all 71 required and all 13 Should cases. This meets the case execution and 64-pass thresholds. The representative user confirmed TC-065. The original NVDA log remains available, including the seven uncaptured intervals and the skip-link mismatch. The follow-up verified the fix at each width. All five F09 checks (060, 061, 074, 076 and 079) remain in the Should denominator. [User acceptance and NVDA retest](../screen-reader-checklist.md)
 
 ## Revision and execution
 

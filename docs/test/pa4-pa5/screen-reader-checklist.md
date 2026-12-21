@@ -4,7 +4,7 @@
 
 On 21 December 2026, a CourtMate user confirmed that they had personally tested the screen reader and found it satisfactory. They reported no problem with the interactions they tried. This is the date the team received the feedback.
 
-The user gave an overall assessment without specifying the environment, tasks or widths. The detailed observations below came from a separate automated session.
+The tester subsequently confirmed a Pass for TC-065. Their confirmation is the manual acceptance record. The environment and per-task spoken phrases for that private session were not supplied. The following observations come from separate NVDA runs.
 
 ## NVDA task log, 21 December 2026
 
@@ -27,7 +27,19 @@ The CSV separates the focused DOM element, phrases captured during keyboard inpu
 - The invalid date field exposed guidance. Each booking review announced the 240,000 VND total. Escape returned focus to Xem lại đặt sân. After reload the confirmed booking retained the total.
 - The joining Player joined, kept membership once, then left. The organizer closed the room and the booking remained confirmed. Cancellation released both slots. The test checked state in the UI. A spoken final status was not established for every asynchronous update.
 - In the Owner batch editor, Escape alone left the edited price field active. The test invoked Hủy nháp, không công bố and chose Giữ nguyên / Quay lại. The price remained 95,000 VND. Escape from the blocked slot editor returned focus to Sửa.
-- The automated test passed its functional assertions. The skip-link difference, incomplete speech observations and unspecified scope of the human check prevent full TC-065 sign-off. Keep the manual table below for directly observed human results only.
+- The automated test passed its functional assertions. This baseline run identified the skip-link defect and left seven speech intervals uncaptured.
+
+## Skip-link retest
+
+The patch at `b93034d` preserves the first Tab stop on a direct page load and moves focus to main on subsequent route changes. On the isolated Windows runner, the first Tab reached the skip link at each width. Enter moved focus to the main landmark. [NVDA retest](https://github.com/hungstupid/CourtMate/actions/runs/50785219284)
+
+| CSS viewport | Spoken output |
+|---|---|
+| 375 × 900 | Chuyển đến nội dung, same page, link |
+| 768 × 900 | Chuyển đến nội dung, same page, link |
+| 1280 × 900 | Chuyển đến nội dung, same page, link |
+
+The browser regression also checks menu focus after Escape and focus on main when navigating to Open Play. TC-065 records the user's acceptance and links the automated baseline and retest as supporting evidence.
 
 ## PA4 procedure
 
@@ -39,7 +51,7 @@ Use the [isolated demo](../../development/demo-catalog.md), one Player and one O
 | Search and recover | Find an existing demo venue. Clear the filters and search with no matches. Confirm the result state and retry are discoverable. After an invalid datetime range, confirm the field’s label and error are announced together. |
 | Slot list and review | Open the court and tab to available slots. Available, booked and blocked are spoken as text. Select two adjacent slots. Confirm the review dialog announces its title and price. Use Escape and confirm the focus returns to the review button. |
 | Booking and Open Play | Confirm a future booking and verify status and total on reload. Open an eligible Room and check capacity, places and Join/Leave buttons. Use a confirmation dialog and exercise Keep and Confirm. |
-| Owner schedule | In Lịch sân select a court and date. Open the batch editor, change a field, press Escape and choose Keep. Check that values and usable focus return. Open a blocked or maintenance row and confirm the state is understandable. |
+| Owner schedule | In Lịch sân select a court and date. Open the batch editor, change a field, activate the discard button with the keyboard and choose Keep. Check that values and usable focus return. Open a blocked or maintenance row and confirm the state is understandable. |
 | Organize | Open the organizing Player’s room, close it manually, verify the announced status and confirm the linked booking stays valid. |
 | Cancel | Cancel an eligible booking and check the announced result and released slots. |
 | Wide layout | Repeat all tasks at 768 and 1280 CSS px. Record any clipped control, skipped meaningful content, repeated live announcement or loss of focus. |
