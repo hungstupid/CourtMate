@@ -1,0 +1,29 @@
+{
+  "revision": "335c1a038ad185d98ff9d06e006138023a27e404",
+  "prRun": 50732465850,
+  "prEvent": "pull_request",
+  "artifact": 17408309340,
+  "prMerge": "f789c589d6219c4b791bab6fbd0ad967d6288647",
+  "sharedTree": "71e859e53cda228d6fed88cfc5883dad98d06693",
+  "pytest": 315,
+  "playwright": 69,
+  "node": 1,
+  "additionalFixtures": [
+    "test_tc025",
+    "test_tc026",
+    "test_tc048",
+    "test_tc061"
+  ],
+  "observations": 196,
+  "axeViolations": 0,
+  "horizontalOverflow": 0,
+  "viewports": [
+    320,
+    375,
+    390,
+    768,
+    1024,
+    1280,
+    1440
+  ]
+}

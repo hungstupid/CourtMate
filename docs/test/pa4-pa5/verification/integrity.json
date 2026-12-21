@@ -1,0 +1,21 @@
+{
+  "commit": "335c1a038ad185d98ff9d06e006138023a27e404",
+  "run_id": "50732669715",
+  "platform": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+  "workload": {
+    "vus": 30,
+    "warmup_s": 5,
+    "steady_s": 60,
+    "think_s": 1
+  },
+  "courts": 1,
+  "slots": 8,
+  "players": 30,
+  "owners": 1,
+  "booking_status_counts": {
+    "CANCELLED": 368
+  },
+  "overlapping_confirmed_intervals": 0,
+  "complete_snapshots_and_claims": true,
+  "postgres": "17.12"
+}

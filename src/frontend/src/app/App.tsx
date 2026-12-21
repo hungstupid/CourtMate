@@ -85,6 +85,7 @@ function Shell() {
   const location = useLocation()
   const [menu, setMenu] = useState(false)
   const main = useRef<HTMLElement>(null)
+  const previousPath = useRef(location.pathname)
   const owner = session.status === 'ready' && session.identity?.role === 'owner'
   const links = owner
     ? [
@@ -100,6 +101,9 @@ function Shell() {
         { to: '/bookings', label: 'Lịch đặt' },
       ]
   useEffect(() => {
+    // Move focus for in-app navigation. A fresh page starts at the skip link.
+    if (previousPath.current === location.pathname) return
+    previousPath.current = location.pathname
     window.scrollTo(0, 0)
     main.current?.focus({ preventScroll: true })
   }, [location.pathname])

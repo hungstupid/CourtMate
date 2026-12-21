@@ -48,11 +48,15 @@ TABLES = {
 
 def validate_scope(source: str, target: str) -> None:
     local = postgres_url(source, "COURTMATE_DEMO_SOURCE_URL")
-    cloud = postgres_url(target, "COURTMATE_DEMO_CLOUD_URL")
     if not local_host(local.host or "") or not (local.database or "").startswith(
         "courtmate_demo_"
     ):
         raise SystemExit("Use a dedicated local courtmate_demo_* source.")
+    validate_target(target)
+
+
+def validate_target(target: str) -> None:
+    cloud = postgres_url(target, "COURTMATE_DEMO_CLOUD_URL")
     if (
         cloud.host != HOST
         or cloud.database != DATABASE

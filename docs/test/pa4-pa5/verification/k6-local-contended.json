@@ -1,0 +1,225 @@
+{
+  "commit": "335c1a038ad185d98ff9d06e006138023a27e404",
+  "condition": "macOS with concurrent suites, outside the PA4 timing protocol",
+  "summary": {
+    "iterations": {
+      "count": 886,
+      "rate": 13.113685320632419
+    },
+    "http_req_tls_handshaking": {
+      "p(90)": 0,
+      "p(95)": 0,
+      "avg": 0,
+      "min": 0,
+      "med": 0,
+      "max": 0
+    },
+    "srs_unexpected_failures": {
+      "count": 0,
+      "rate": 0
+    },
+    "http_req_sending": {
+      "max": 51.067,
+      "p(90)": 0.23120000000000016,
+      "p(95)": 1.2853999999999914,
+      "avg": 0.3643408476104596,
+      "min": 0.002,
+      "med": 0.031
+    },
+    "data_sent": {
+      "count": 467678,
+      "rate": 6922.101719393599
+    },
+    "srs_unexpected_errors": {
+      "passes": 0,
+      "fails": 934,
+      "thresholds": {
+        "rate<0.01": false
+      },
+      "value": 0
+    },
+    "iteration_duration": {
+      "avg": 2220.696125545147,
+      "min": 1007.966917,
+      "med": 1700.7864165,
+      "max": 11003.585584,
+      "p(90)": 4014.8061455,
+      "p(95)": 5428.3213129999995
+    },
+    "vus": {
+      "value": 2,
+      "min": 2,
+      "max": 30
+    },
+    "srs_expected_conflicts": {
+      "count": 93,
+      "rate": 1.3764929286894072
+    },
+    "srs_successful_requests{operation:review}": {
+      "count": 102,
+      "rate": 1.5097019217883823,
+      "thresholds": {
+        "count>0": false
+      }
+    },
+    "srs_successful_requests{operation:detail}": {
+      "count": 154,
+      "rate": 2.279353881915793,
+      "thresholds": {
+        "count>0": false
+      }
+    },
+    "http_req_waiting": {
+      "med": 601.844,
+      "max": 7334.272,
+      "p(90)": 2366.8674,
+      "p(95)": 3093.7398,
+      "avg": 967.2423363390433,
+      "min": 5.921
+    },
+    "http_req_receiving": {
+      "avg": 3.2221839495040556,
+      "min": 0.025,
+      "med": 0.552,
+      "max": 191.976,
+      "p(90)": 6.358200000000002,
+      "p(95)": 12.634
+    },
+    "srs_successful_requests{operation:search}": {
+      "count": 155,
+      "rate": 2.2941548811490122,
+      "thresholds": {
+        "count>0": false
+      }
+    },
+    "srs_successful_requests{operation:cancel}": {
+      "count": 61,
+      "rate": 0.9028609532263855,
+      "thresholds": {
+        "count>0": false
+      }
+    },
+    "srs_successful_requests{operation:availability}": {
+      "rate": 2.279353881915793,
+      "count": 154,
+      "thresholds": {
+        "count>0": false
+      }
+    },
+    "srs_steady_requests": {
+      "count": 934,
+      "rate": 13.824133283826951
+    },
+    "srs_successful_requests{operation:confirm}": {
+      "rate": 0.9028609532263855,
+      "count": 61,
+      "thresholds": {
+        "count>0": false
+      }
+    },
+    "http_req_failed": {
+      "passes": 103,
+      "fails": 1006,
+      "value": 0.09287646528403967
+    },
+    "srs_successful_requests": {
+      "count": 841,
+      "rate": 12.447640355137544
+    },
+    "srs_successful_requests{operation:preview}": {
+      "count": 154,
+      "rate": 2.279353881915793,
+      "thresholds": {
+        "count>0": false
+      }
+    },
+    "srs_read_ms": {
+      "avg": 1060.396194489465,
+      "min": 12.7,
+      "med": 693.686,
+      "max": 6350.296,
+      "p(90)": 2463.4044000000004,
+      "p(95)": 3115.947599999998,
+      "thresholds": {
+        "p(95)<800": true
+      }
+    },
+    "http_reqs": {
+      "count": 1109,
+      "rate": 16.414308149640352
+    },
+    "data_received": {
+      "count": 1438852,
+      "rate": 21296.447348716247
+    },
+    "http_req_connecting": {
+      "med": 0,
+      "max": 1.981,
+      "p(90)": 0,
+      "p(95)": 0,
+      "avg": 0.034652840396753835,
+      "min": 0
+    },
+    "http_req_duration": {
+      "min": 6.072,
+      "med": 607.024,
+      "max": 7336.115,
+      "p(90)": 2369.1020000000003,
+      "p(95)": 3095.551,
+      "avg": 970.828861136157
+    },
+    "srs_write_ms": {
+      "avg": 1260.6446656151422,
+      "min": 39.263,
+      "med": 855.319,
+      "max": 7336.115,
+      "p(90)": 2837.7872000000007,
+      "p(95)": 3262.4357999999984,
+      "thresholds": {
+        "p(95)<1500": true
+      }
+    },
+    "http_req_blocked": {
+      "avg": 0.16108656447249708,
+      "min": 0.001,
+      "med": 0.009,
+      "max": 10.088,
+      "p(90)": 0.060200000000000024,
+      "p(95)": 0.4677999999999991
+    },
+    "vus_max": {
+      "value": 30,
+      "min": 30,
+      "max": 30
+    },
+    "http_req_duration{expected_response:true}": {
+      "avg": 933.0870039761426,
+      "min": 6.072,
+      "med": 571.6875,
+      "max": 7030.025,
+      "p(90)": 2307.7820000000006,
+      "p(95)": 3087.8385
+    }
+  },
+  "integrity": {
+    "commit": "335c1a038ad185d98ff9d06e006138023a27e404",
+    "run_id": null,
+    "platform": "macOS-14.6.1-arm64-arm-64bit",
+    "workload": {
+      "vus": 30,
+      "warmup_s": 5,
+      "steady_s": 60,
+      "think_s": 1
+    },
+    "courts": 1,
+    "slots": 8,
+    "players": 30,
+    "owners": 1,
+    "booking_status_counts": {
+      "CANCELLED": 77
+    },
+    "overlapping_confirmed_intervals": 0,
+    "complete_snapshots_and_claims": true,
+    "postgres": "17.12"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "/health": {
+    "date": "Mon, 21 Dec 2026 05:09:11 GMT",
+    "access-control-allow-origin": "https://courtmate-court-mate.vercel.app",
+    "x-courtmate-commit": "c3fbb6d19c2658b1f7335c6574f3f8c708ab53b0",
+    "http_status": 200,
+    "seconds": 43.637
+  },
+  "/ready": {
+    "date": "Mon, 21 Dec 2026 05:09:11 GMT",
+    "access-control-allow-origin": "https://courtmate-court-mate.vercel.app",
+    "http_status": 200,
+    "seconds": 0.351
+  },
+  "/api/courts": {
+    "date": "Mon, 21 Dec 2026 05:09:12 GMT",
+    "access-control-allow-origin": "https://courtmate-court-mate.vercel.app",
+    "http_status": 200,
+    "seconds": 0.322,
+    "courts": 11
+  }
+}

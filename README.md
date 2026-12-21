@@ -20,17 +20,14 @@ The [SRS](https://docs.google.com/document/d/1zL3Ra_0LceKOF_2pZa9iWpq7HIbRtALB/e
 
 ## Run CourtMate
 
-[PR #118](https://github.com/hungstupid/CourtMate/pull/118) contains the full review candidate. The stacked reviews start from `release/pa5-integration`, which is only the review base. The hosted demo follows `chore/project-bootstrap` until the release cutover. Verify its revision before citing deployment evidence.
+The [v1.0.0 release](https://github.com/hungstupid/CourtMate/releases/tag/v1.0.0) points to `c3fbb6d` on main. Check the deployed revision before citing it. Authorized operators can run `make demo-refresh` to rebuild the reserved hosted fixtures after a restore rehearsal. Read the [scope, credentials and recovery instructions](docs/development/demo-catalog.md#pa5-hosted-refresh) first.
 
 Public deployment: [CourtMate](https://courtmate-court-mate.vercel.app) · [API readiness](https://courtmate-api-cs7b.onrender.com/ready).
 
 Install Node 24, uv, Docker Compose with PostgreSQL 17, and the Firebase CLI as listed in the [setup guide](docs/development/setup.md).
 
 ```sh
-# After PA5 is merged, install from main.
 git clone --branch main https://github.com/hungstupid/CourtMate.git
-# During review, use this command instead of the one above.
-# git clone --branch integration/pa5-complete https://github.com/hungstupid/CourtMate.git
 cd CourtMate
 make setup db-up migrate
 ```
@@ -41,6 +38,11 @@ Run `make auth-emulator`, `make dev-api` and `make dev-web` in separate terminal
 - **Court Owner:** Open **Sân của tôi**, add a court and set operating hours in **Lịch sân**. Preview and publish draft slots, schedule maintenance, manage offers and see bookings for your own courts.
 
 [Isolated demo data and demo script](docs/development/demo-catalog.md) · [PA4/PA5 and Final materials](docs/test/pa4-pa5/)
+
+## PA5 evidence
+
+- [DOCX](pa/PA5/T05-PA5.docx), [PDF](pa/PA5/T05-PA5.pdf) and [case results](docs/test/pa4-pa5/verification/PA4.csv). The [verification notes](docs/test/pa4-pa5/verification/) include [manual screen-reader feedback](docs/test/pa4-pa5/screen-reader-checklist.md) and the scope of PA4 verification.
+- [CourtMate demo](https://drive.google.com/file/d/1ZK3MyFwz6pLbFCGIpHWGE1TkYQfhP4dY/view) (07:26, [Vietnamese captions](docs/test/pa4-pa5/verification/T05-PA5-Demo.srt), silent) and [38 Must requirements by timestamp](docs/test/pa4-pa5/verification/video-matrix.csv).
 
 ## Repository Structure
 
