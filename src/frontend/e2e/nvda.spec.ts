@@ -1,6 +1,6 @@
 import { test, expect, type Page, type Locator } from '@playwright/test'
 import { nvda } from '@guidepup/guidepup'
-import { appendFileSync } from 'node:fs'
+import { appendFileSync, readFileSync } from 'node:fs'
 import { actor, court, day, slot } from './review-fixtures'
 
 test('NVDA and Chrome on isolated CourtMate', async ({ browser }) => {
@@ -14,13 +14,20 @@ test('NVDA and Chrome on isolated CourtMate', async ({ browser }) => {
       await slot(owner, v.id, hour, day, { blocked: hour === 12 })
     cases.push({ width, id: v.id })
   }
-  await nvda.start()
+  await nvda.start({ capture: true })
   try {
     for (const { width, id } of cases) {
       let p = player
       const button = (name: string | RegExp) =>
         p.getByRole('button', { name, exact: typeof name === 'string' })
-      const key = (s: string) => p.keyboard.press(s)
+      const key = (s: string) =>
+        nvda.capture(
+          async () => {
+            await p.keyboard.press(s)
+            await p.waitForTimeout(600)
+          },
+          { capture: true },
+        )
       const visit = async (actor: Page, url: string) => {
         p = actor
         await p.setViewportSize({ width, height: 900 })
@@ -29,7 +36,11 @@ test('NVDA and Chrome on isolated CourtMate', async ({ browser }) => {
       }
       async function log(task: string) {
         await p.waitForTimeout(800)
-        const speech = await nvda.spokenPhraseLog()
+        const speech = [...(await nvda.spokenPhraseLog())]
+        await nvda.perform(nvda.keyboardCommands.reportCurrentFocus, {
+          capture: true,
+        })
+        const prompted = await nvda.lastSpokenPhrase()
         const focus = await p.evaluate(() => {
           const e = document.activeElement as HTMLInputElement
           return {
@@ -51,16 +62,26 @@ test('NVDA and Chrome on isolated CourtMate', async ({ browser }) => {
           task,
           focus,
           speech,
+          prompted,
         })
         appendFileSync('speech.jsonl', record + '\n')
         console.log(width, task, speech.length)
         await nvda.clearSpokenPhraseLog()
       }
       async function tabTo(l: Locator) {
+        await nvda.capture(
+          async () => {
+            await reach(l)
+            await p.waitForTimeout(450)
+          },
+          { capture: true },
+        )
+      }
+      async function reach(l: Locator) {
         await expect(l).toBeVisible()
         for (let i = 0; i < 85; i++) {
           if (await l.evaluate((e) => e === document.activeElement)) return
-          await key('Tab')
+          await p.keyboard.press('Tab')
         }
         throw new Error('Tab failed ' + l.toString())
       }
@@ -168,6 +189,26 @@ test('NVDA and Chrome on isolated CourtMate', async ({ browser }) => {
         await press(button('Hủy nháp, không công bố'), 'Request draft discard')
       await press(button('Giữ nguyên / Quay lại'), 'Keep draft')
       await expect(price).toHaveValue('95000')
+      await visit(owner, '/owner/schedule?court=' + id + '&date=' + day)
+      const blocked = p
+        .locator('.calendar-row.slot')
+        .filter({ hasText: '12:00–13:00' })
+        .first()
+      await expect(blocked).toBeVisible()
+      await press(
+        blocked.getByRole('button', { name: 'Sửa', exact: true }),
+        'Blocked slot editor',
+      )
+      await key('Escape')
+      await log('Blocked slot focus return')
+      const records = readFileSync('speech.jsonl', 'utf8')
+        .trim()
+        .split('\n')
+        .map((x) => JSON.parse(x))
+        .filter((x) => x.width === width)
+      expect(
+        records.some((x) => x.speech.some((s: string) => s.trim().length > 0)),
+      ).toBeTruthy()
     }
   } finally {
     await nvda.stop()
