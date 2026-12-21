@@ -2,6 +2,30 @@ import { expect, test } from '@playwright/test'
 import type { Room, Slot } from '../src/lib/types'
 import { actor, api, book, court, day, nextDay, password, slot } from './review-fixtures'
 
+test('TC-065 first Tab reaches the skip link and navigation moves focus to main', async ({ page }) => {
+  const main = page.getByRole('main')
+  const skipLink = page.getByRole('link', { name: 'Chuyển đến nội dung', exact: true })
+  for (const width of [375, 768, 1280]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/')
+    await page.keyboard.press('Tab')
+    await expect(skipLink).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(main).toBeFocused()
+    const menu = page.getByRole('button', { name: 'Menu', exact: true })
+    if (await menu.isVisible()) {
+      await menu.focus()
+      await page.keyboard.press('Enter')
+      await page.keyboard.press('Escape')
+      await expect(menu).toBeFocused()
+      await page.keyboard.press('Enter')
+    }
+    await page.getByRole('link', { name: 'Open Play', exact: true }).filter({ visible: true }).click()
+    await expect(page).toHaveURL(/\/rooms$/)
+    await expect(main).toBeFocused()
+  }
+})
+
 test('TC-005 Owner reauthenticates on the protected page after sign-out', async ({ browser }) => {
   const owner = await actor(browser, 'reauth-owner', true)
   try {
