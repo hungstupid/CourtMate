@@ -4,7 +4,30 @@
 
 On 21 December 2026, a CourtMate user confirmed that they had personally tested the screen reader and found it satisfactory. They reported no problem with the interactions they tried. This is the date the team received the feedback.
 
-The manual check had a positive outcome. PA4 also requires a record of spoken output and focus for Player and Owner tasks at 375, 768 and 1280 CSS px. The user gave an overall assessment without specifying the environment, tasks or widths. The team therefore recorded the feedback once and left the individual observations unfilled. The remaining block concerns evidence for the full procedure. No product defect was reported.
+The user gave an overall assessment without specifying the environment, tasks or widths. The detailed observations below came from a separate automated session.
+
+## NVDA task log, 21 December 2026
+
+[Download the 94 observations](verification/TC-065-NVDA.csv) · [Windows run](https://github.com/hungstupid/CourtMate/actions/runs/50755524137) · [Test source](https://github.com/hungstupid/CourtMate/blob/e9a6b43eb705648031590e0b8588f9aa207c3be7/src/frontend/e2e/nvda.spec.ts)
+
+The GitHub Windows Server 2025 runner used Chrome 159.0.8154.59, NVDA 2026.3.2 (Guidepup build 0.2.1), Guidepup 0.41.0 and Playwright. The runner served the CourtMate application locally at e9a6b43 with the same frontend application code as c3fbb6d. It used an isolated PostgreSQL database, Firebase Auth Emulator and separate accounts for the organizing Player, joining Player and Owner. Browser actions used keyboard events. The test opened some pages by URL and created fixtures through the API. It does not establish independent, unassisted completion.
+
+The CSV separates the focused DOM element, phrases captured during keyboard input and NVDA's reply to an explicit focus query. Each observation can include several Tab stops. Empty cells mean no speech was captured during that interval. They do not establish that the page was silent. Generated fixture identifiers and test email addresses are masked. Times are UTC.
+
+| CSS viewport | Observations | With keyboard speech | Missing keyboard speech |
+|---|---:|---:|---|
+| 375 × 900 | 32 | 29 | Menu return, search, Open Play listing |
+| 768 × 900 | 32 | 29 | Menu return, search, Open Play listing |
+| 1280 × 900 | 30 | 29 | Open Play listing |
+
+### Findings
+
+- At 375 px the first Tab reached Tên sân. At 768 and 1280 px it reached Xem ưu đãi giờ gần. All three differed from the expected skip link. The application focuses main on route entry.
+- At both mobile menu widths, Escape restored DOM focus to Menu. Explicit NVDA queries returned `unknown, defunct` on opening the menu, returning from it and searching. The browser found the matching court. The run did not confirm spoken focus at those six checkpoints.
+- The invalid date field exposed guidance. Each booking review announced the 240,000 VND total. Escape returned focus to Xem lại đặt sân. After reload the confirmed booking retained the total.
+- The joining Player joined, kept membership once, then left. The organizer closed the room and the booking remained confirmed. Cancellation released both slots. The test checked state in the UI. A spoken final status was not established for every asynchronous update.
+- In the Owner batch editor, Escape alone left the edited price field active. The test invoked Hủy nháp, không công bố and chose Giữ nguyên / Quay lại. The price remained 95,000 VND. Escape from the blocked slot editor returned focus to Sửa.
+- The automated test passed its functional assertions. The skip-link difference, incomplete speech observations and unspecified scope of the human check prevent full TC-065 sign-off. Keep the manual table below for directly observed human results only.
 
 ## PA4 procedure
 
