@@ -8,6 +8,7 @@ test('TC-065 first Tab reaches the skip link and navigation moves focus to main'
   for (const width of [375, 768, 1280]) {
     await page.setViewportSize({ width, height: 900 })
     await page.goto('/')
+    await expect(skipLink).toBeAttached()
     await page.keyboard.press('Tab')
     await expect(skipLink).toBeFocused()
     await page.keyboard.press('Enter')
