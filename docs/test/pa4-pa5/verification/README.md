@@ -10,7 +10,7 @@
 | Acceptance | 2 | 1 | 1 | 0 | 1 |
 | Total | 84 | 83 | 83 | 0 | 1 |
 
-**Exit criteria remain unmet.** The referenced checks cover 70 of 71 required cases and all 13 Should cases. The 64-pass threshold is satisfied. The execution gate requires all 71, including TC-065. NFR-05 requires [observed speech and representative user tasks](../screen-reader-checklist.md). All five additional F09 checks (060, 061, 074, 076 and 079) remain in the Should denominator. Pass describes the evidence recorded for the case. Equivalent fixtures and synthetic identities were used for some tests. No independent user acceptance is inferred.
+**Exit criteria remain unmet.** The referenced checks cover 70 of 71 required cases and all 13 Should cases. The 64-pass threshold is satisfied. The execution gate requires all 71, including TC-065. A user reported a satisfactory [manual screen-reader check](../screen-reader-checklist.md). The report does not identify the tested roles, widths or spoken output. Blocked refers to verification of the full PA4 procedure. No accessibility failure was reported. All five additional F09 checks (060, 061, 074, 076 and 079) remain in the Should denominator. Pass describes the evidence recorded for the case. Equivalent fixtures and synthetic identities were used for some tests.
 
 ## Revision and execution
 

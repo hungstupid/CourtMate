@@ -1,5 +1,13 @@
 # NFR-05 manual screen-reader check
 
+## TC-065 user feedback
+
+On 21 December 2026, a CourtMate user confirmed that they had personally tested the screen reader and found it satisfactory. They reported no problem with the interactions they tried. This is the date the team received the feedback.
+
+The manual check had a positive outcome. PA4 also requires a record of spoken output and focus for Player and Owner tasks at 375, 768 and 1280 CSS px. The user gave an overall assessment without specifying the environment, tasks or widths. The team therefore recorded the feedback once and left the individual observations unfilled. The remaining block concerns evidence for the full procedure. No product defect was reported.
+
+## PA4 procedure
+
 Use the [isolated demo](../../development/demo-catalog.md), one Player and one Owner account. On macOS use VoiceOver with Safari; on Windows use NVDA with Chrome. Record OS, browser, screen reader and versions, viewport, build SHA, spoken result, and Pass/Fail for each task. Use test credentials and mask sensitive content in any recording.
 
 | Task | Expected announcement and action |
