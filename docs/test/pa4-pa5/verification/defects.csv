@@ -1,4 +1,4 @@
-ID,Historical finding,Severity,Priority,Related PA4 cases,Original fix commits,Regression at 335c1a0,Recorded status
+ID,Historical finding,Severity,Priority,Related PA4 cases,Original fix commits,Regression evidence,Recorded status
 DEF-001,Database readiness endpoint (/ready) succeeded before Alembic migrations were applied to the target schema,High,P1,TC-066,ea25db8,"pytest test_readiness.py, Alembic required heads",Closed
 DEF-002,Bootstrap test-reset and seed entrypoints needed strict localhost/_test database safety guards to block non-isolated targets,High,P1,TC-066,9757e5f,"pytest test_database_safety.py, localhost and runtime guards",Closed
 DEF-003,Court PATCH endpoint rejected empty optional contact strings inconsistently with court creation rules,Medium,P2,TC-033,4a5f6bd,test_owned_court_optional_contact_edit_round_trip,Closed
@@ -11,3 +11,4 @@ DEF-009,Ineligible published slots displayed generic UNAVAILABLE instead of thre
 DEF-010,Closing booking review modal via Escape lost keyboard focus and focus-restore effect read a mutable React ref during cleanup (ESLint Hooks error),Medium,P2,TC-064,"786b3f7, 35c8e95","business.spec.ts, focus return after Escape and clean ESLint",Closed
 DEF-011,Production Vite bundle exposed /development diagnostics and start-only court time search scanned all slots (18.1 s on 64 courts) instead of stopping at first match,High,P1,"TC-011, TC-062",bb92302,test_time_search_and_preview_evaluate_availability_in_sql and production bundle check,Closed
 DEF-012,"Booking revision revalidation, batched list reads, and interrupted confirmation receipt recovery needed hardening against stale quotes and lost responses",High,P1,"TC-022, TC-025, TC-026, TC-080","034598d, cf95231, 35fc5d9","test_bookings.py and booking-recovery.spec.ts, stale quotes and lost confirmations",Closed
+DEF-013,"The first Tab on a fresh page moved past the skip link because the app focused the main region during load",Medium,P2,TC-065,b93034d,"NVDA run 50785219284 and public Chrome at 375, 768 and 1280 px",Closed

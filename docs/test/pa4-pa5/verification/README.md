@@ -34,7 +34,7 @@ PYTHONPATH=.:tests uv run pytest -p conftest ../../docs/test/pa4-pa5/verificatio
 
 ## Regression and review
 
-[Defect evidence](defects.csv) links the 12 historical fixes to the release checks. No open Critical or High defect was identified in this set. In [PR #114](https://github.com/hungstupid/CourtMate/pull/114#discussion_r4964061074), dthieu555 asked for the same lock wait limit on downgrade. [4a513ad](https://github.com/hungstupid/CourtMate/commit/4a513ad) and [b5cc8cd](https://github.com/hungstupid/CourtMate/commit/b5cc8cd) bounded waits on the Alembic connection. [7a6cf34](https://github.com/hungstupid/CourtMate/commit/7a6cf34) checks SQLSTATE 55P03, preserved data and retry. At the evidence check, PRs #115–118 and #125 had no submitted reviews. Automated regression and self-review cannot establish independent approval.
+[Defect evidence](defects.csv) links the 12 fixes from PR #118 and the follow-up skip-link fix from PR #125 to their regression checks. No open Critical or High defect was identified in this set. In [PR #114](https://github.com/hungstupid/CourtMate/pull/114#discussion_r4964061074), dthieu555 asked for the same lock wait limit on downgrade. [4a513ad](https://github.com/hungstupid/CourtMate/commit/4a513ad) and [b5cc8cd](https://github.com/hungstupid/CourtMate/commit/b5cc8cd) bounded waits on the Alembic connection. [7a6cf34](https://github.com/hungstupid/CourtMate/commit/7a6cf34) checks SQLSTATE 55P03, preserved data and retry. At the evidence check, PRs #115–118 and #125 had no submitted reviews. Automated regression and self-review cannot establish independent approval.
 
 ## Recording and deployment
 
