@@ -1,5 +1,5 @@
 {
-  "commit": "c3fbb6d19c2658b1f7335c6574f3f8c708ab53b0",
+  "commit": "335c1a038ad185d98ff9d06e006138023a27e404",
   "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
   "settings": {
     "formFactor": "desktop",
@@ -21,7 +21,7 @@
     {
       "name": "Login",
       "width": 375,
-      "time": "2026-12-20T13:35:38.659Z",
+      "time": "2026-12-21T05:05:04.332Z",
       "url": "http://localhost:5188/login",
       "version": "13.6.0",
       "score": 100,
@@ -35,7 +35,7 @@
     {
       "name": "Login",
       "width": 768,
-      "time": "2026-12-20T13:35:42.041Z",
+      "time": "2026-12-21T05:05:14.051Z",
       "url": "http://localhost:5188/login",
       "version": "13.6.0",
       "score": 100,
@@ -49,7 +49,7 @@
     {
       "name": "Login",
       "width": 1280,
-      "time": "2026-12-20T13:35:44.762Z",
+      "time": "2026-12-21T05:05:24.931Z",
       "url": "http://localhost:5188/login",
       "version": "13.6.0",
       "score": 100,
@@ -63,7 +63,7 @@
     {
       "name": "Discovery",
       "width": 375,
-      "time": "2026-12-20T13:35:50.194Z",
+      "time": "2026-12-21T05:05:37.374Z",
       "url": "http://localhost:5188/?q=Th%E1%BB%A7",
       "version": "13.6.0",
       "score": 100,
@@ -77,7 +77,7 @@
     {
       "name": "Discovery",
       "width": 768,
-      "time": "2026-12-20T13:35:53.578Z",
+      "time": "2026-12-21T05:05:42.460Z",
       "url": "http://localhost:5188/?q=Th%E1%BB%A7",
       "version": "13.6.0",
       "score": 100,
@@ -91,7 +91,7 @@
     {
       "name": "Discovery",
       "width": 1280,
-      "time": "2026-12-20T13:35:56.804Z",
+      "time": "2026-12-21T05:05:49.664Z",
       "url": "http://localhost:5188/?q=Th%E1%BB%A7",
       "version": "13.6.0",
       "score": 100,
@@ -105,8 +105,8 @@
     {
       "name": "Detail",
       "width": 375,
-      "time": "2026-12-20T13:36:00.993Z",
-      "url": "http://localhost:5188/courts/e22132f2-229b-4eaf-a556-80810322ea40",
+      "time": "2026-12-21T05:05:59.436Z",
+      "url": "http://localhost:5188/courts/f2922163-c863-4131-a4dc-e650a2c9ea63",
       "version": "13.6.0",
       "score": 100,
       "contrast": 1,
@@ -119,8 +119,8 @@
     {
       "name": "Detail",
       "width": 768,
-      "time": "2026-12-20T13:36:03.777Z",
-      "url": "http://localhost:5188/courts/e22132f2-229b-4eaf-a556-80810322ea40",
+      "time": "2026-12-21T05:06:03.224Z",
+      "url": "http://localhost:5188/courts/f2922163-c863-4131-a4dc-e650a2c9ea63",
       "version": "13.6.0",
       "score": 100,
       "contrast": 1,
@@ -133,8 +133,8 @@
     {
       "name": "Detail",
       "width": 1280,
-      "time": "2026-12-20T13:36:06.552Z",
-      "url": "http://localhost:5188/courts/e22132f2-229b-4eaf-a556-80810322ea40",
+      "time": "2026-12-21T05:06:10.723Z",
+      "url": "http://localhost:5188/courts/f2922163-c863-4131-a4dc-e650a2c9ea63",
       "version": "13.6.0",
       "score": 100,
       "contrast": 1,
@@ -147,8 +147,8 @@
     {
       "name": "Slots",
       "width": 375,
-      "time": "2026-12-20T13:36:11.040Z",
-      "url": "http://localhost:5188/courts/e22132f2-229b-4eaf-a556-80810322ea40/slots?date=2026-12-23",
+      "time": "2026-12-21T05:06:28.258Z",
+      "url": "http://localhost:5188/courts/f2922163-c863-4131-a4dc-e650a2c9ea63/slots?date=2026-12-24",
       "version": "13.6.0",
       "score": 100,
       "contrast": 1,
@@ -161,8 +161,8 @@
     {
       "name": "Slots",
       "width": 768,
-      "time": "2026-12-20T13:36:14.806Z",
-      "url": "http://localhost:5188/courts/e22132f2-229b-4eaf-a556-80810322ea40/slots?date=2026-12-23",
+      "time": "2026-12-21T05:06:38.600Z",
+      "url": "http://localhost:5188/courts/f2922163-c863-4131-a4dc-e650a2c9ea63/slots?date=2026-12-24",
       "version": "13.6.0",
       "score": 100,
       "contrast": 1,
@@ -175,8 +175,8 @@
     {
       "name": "Slots",
       "width": 1280,
-      "time": "2026-12-20T13:36:18.796Z",
-      "url": "http://localhost:5188/courts/e22132f2-229b-4eaf-a556-80810322ea40/slots?date=2026-12-23",
+      "time": "2026-12-21T05:06:45.752Z",
+      "url": "http://localhost:5188/courts/f2922163-c863-4131-a4dc-e650a2c9ea63/slots?date=2026-12-24",
       "version": "13.6.0",
       "score": 100,
       "contrast": 1,
@@ -189,7 +189,7 @@
     {
       "name": "History",
       "width": 375,
-      "time": "2026-12-20T13:36:24.755Z",
+      "time": "2026-12-21T05:07:05.301Z",
       "url": "http://localhost:5188/bookings",
       "version": "13.6.0",
       "score": 100,
@@ -203,7 +203,7 @@
     {
       "name": "History",
       "width": 768,
-      "time": "2026-12-20T13:36:28.031Z",
+      "time": "2026-12-21T05:07:09.051Z",
       "url": "http://localhost:5188/bookings",
       "version": "13.6.0",
       "score": 100,
@@ -217,7 +217,7 @@
     {
       "name": "History",
       "width": 1280,
-      "time": "2026-12-20T13:36:31.526Z",
+      "time": "2026-12-21T05:07:11.899Z",
       "url": "http://localhost:5188/bookings",
       "version": "13.6.0",
       "score": 100,
@@ -231,7 +231,7 @@
     {
       "name": "OpenPlay",
       "width": 375,
-      "time": "2026-12-20T13:36:38.559Z",
+      "time": "2026-12-21T05:07:16.331Z",
       "url": "http://localhost:5188/rooms",
       "version": "13.6.0",
       "score": 100,
@@ -245,7 +245,7 @@
     {
       "name": "OpenPlay",
       "width": 768,
-      "time": "2026-12-20T13:36:42.735Z",
+      "time": "2026-12-21T05:07:19.122Z",
       "url": "http://localhost:5188/rooms",
       "version": "13.6.0",
       "score": 100,
@@ -259,7 +259,7 @@
     {
       "name": "OpenPlay",
       "width": 1280,
-      "time": "2026-12-20T13:36:46.251Z",
+      "time": "2026-12-21T05:07:21.865Z",
       "url": "http://localhost:5188/rooms",
       "version": "13.6.0",
       "score": 100,
@@ -273,7 +273,7 @@
     {
       "name": "Profile",
       "width": 375,
-      "time": "2026-12-20T13:36:58.808Z",
+      "time": "2026-12-21T05:07:26.136Z",
       "url": "http://localhost:5188/profile",
       "version": "13.6.0",
       "score": 100,
@@ -287,7 +287,7 @@
     {
       "name": "Profile",
       "width": 768,
-      "time": "2026-12-20T13:37:07.111Z",
+      "time": "2026-12-21T05:07:29.274Z",
       "url": "http://localhost:5188/profile",
       "version": "13.6.0",
       "score": 100,
@@ -301,7 +301,7 @@
     {
       "name": "Profile",
       "width": 1280,
-      "time": "2026-12-20T13:37:12.659Z",
+      "time": "2026-12-21T05:07:32.159Z",
       "url": "http://localhost:5188/profile",
       "version": "13.6.0",
       "score": 100,
@@ -315,8 +315,8 @@
     {
       "name": "Calendar",
       "width": 375,
-      "time": "2026-12-20T13:37:19.622Z",
-      "url": "http://localhost:5188/owner/schedule?court=e22132f2-229b-4eaf-a556-80810322ea40&date=2026-12-23",
+      "time": "2026-12-21T05:07:36.621Z",
+      "url": "http://localhost:5188/owner/schedule?court=f2922163-c863-4131-a4dc-e650a2c9ea63&date=2026-12-24",
       "version": "13.6.0",
       "score": 100,
       "contrast": 1,
@@ -329,8 +329,8 @@
     {
       "name": "Calendar",
       "width": 768,
-      "time": "2026-12-20T13:37:24.660Z",
-      "url": "http://localhost:5188/owner/schedule?court=e22132f2-229b-4eaf-a556-80810322ea40&date=2026-12-23",
+      "time": "2026-12-21T05:07:39.415Z",
+      "url": "http://localhost:5188/owner/schedule?court=f2922163-c863-4131-a4dc-e650a2c9ea63&date=2026-12-24",
       "version": "13.6.0",
       "score": 100,
       "contrast": 1,
@@ -343,8 +343,8 @@
     {
       "name": "Calendar",
       "width": 1280,
-      "time": "2026-12-20T13:37:28.932Z",
-      "url": "http://localhost:5188/owner/schedule?court=e22132f2-229b-4eaf-a556-80810322ea40&date=2026-12-23",
+      "time": "2026-12-21T05:07:42.225Z",
+      "url": "http://localhost:5188/owner/schedule?court=f2922163-c863-4131-a4dc-e650a2c9ea63&date=2026-12-24",
       "version": "13.6.0",
       "score": 100,
       "contrast": 1,
@@ -357,22 +357,7 @@
     {
       "name": "Preview",
       "width": 375,
-      "time": "2026-12-20T13:37:21.910Z",
-      "url": "http://localhost:5188/?q=Th%E1%BB%A7",
-      "version": "13.6.0",
-      "score": 100,
-      "contrast": 1,
-      "failed": [],
-      "heading": "Tìm sân.Hẹn trận mới.Tìm sân cho trận mới",
-      "overflow": false,
-      "fg": "rgb(22, 45, 37)",
-      "bg": "rgba(0, 0, 0, 0)",
-      "focus": "Xem slot ↗"
-    },
-    {
-      "name": "Preview",
-      "width": 768,
-      "time": "2026-12-20T13:37:28.454Z",
+      "time": "2026-12-21T05:08:03.027Z",
       "url": "http://localhost:5188/?q=Th%E1%BB%A7",
       "version": "13.6.0",
       "score": 100,
@@ -386,8 +371,23 @@
     },
     {
       "name": "Preview",
+      "width": 768,
+      "time": "2026-12-21T05:08:10.468Z",
+      "url": "http://localhost:5188/?q=Th%E1%BB%A7",
+      "version": "13.6.0",
+      "score": 100,
+      "contrast": 1,
+      "failed": [],
+      "heading": "Tìm sân.Hẹn trận mới.Tìm sân cho trận mới",
+      "overflow": false,
+      "fg": "rgb(22, 45, 37)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "focus": "Xem slot ↗"
+    },
+    {
+      "name": "Preview",
       "width": 1280,
-      "time": "2026-12-20T13:37:33.495Z",
+      "time": "2026-12-21T05:08:15.629Z",
       "url": "http://localhost:5188/?q=Th%E1%BB%A7",
       "version": "13.6.0",
       "score": 100,
@@ -402,8 +402,8 @@
     {
       "name": "Review",
       "width": 375,
-      "time": "2026-12-20T13:37:39.056Z",
-      "url": "http://localhost:5188/courts/e22132f2-229b-4eaf-a556-80810322ea40/slots?date=2026-12-23",
+      "time": "2026-12-21T05:08:30.995Z",
+      "url": "http://localhost:5188/courts/f2922163-c863-4131-a4dc-e650a2c9ea63/slots?date=2026-12-24",
       "version": "13.6.0",
       "score": 100,
       "contrast": 1,
@@ -417,8 +417,8 @@
     {
       "name": "Review",
       "width": 768,
-      "time": "2026-12-20T13:37:43.313Z",
-      "url": "http://localhost:5188/courts/e22132f2-229b-4eaf-a556-80810322ea40/slots?date=2026-12-23",
+      "time": "2026-12-21T05:08:39.686Z",
+      "url": "http://localhost:5188/courts/f2922163-c863-4131-a4dc-e650a2c9ea63/slots?date=2026-12-24",
       "version": "13.6.0",
       "score": 100,
       "contrast": 1,
@@ -432,8 +432,8 @@
     {
       "name": "Review",
       "width": 1280,
-      "time": "2026-12-20T13:37:50.142Z",
-      "url": "http://localhost:5188/courts/e22132f2-229b-4eaf-a556-80810322ea40/slots?date=2026-12-23",
+      "time": "2026-12-21T05:08:47.024Z",
+      "url": "http://localhost:5188/courts/f2922163-c863-4131-a4dc-e650a2c9ea63/slots?date=2026-12-24",
       "version": "13.6.0",
       "score": 100,
       "contrast": 1,

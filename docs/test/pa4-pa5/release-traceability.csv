@@ -11,7 +11,7 @@ FR-009,Handle empty search results.,DONE,"app/api/courts.py, services/courts.py;
 FR-010,Display court details.,DONE,"services/courts.py; CourtPage.tsx. test_courts.py, business.spec.ts selection, responsive/Axe; external map route accuracy/denied-GPS interaction still needs manual verification."
 FR-011,Display published slot lists and slot details,DONE,"services/courts.py; CourtPage.tsx. test_courts.py, business.spec.ts selection, responsive/Axe; external map route accuracy/denied-GPS interaction still needs manual verification."
 FR-012,Select eligible consecutive court slots.,DONE,"services/courts.py; CourtPage.tsx. test_courts.py, business.spec.ts selection, responsive/Axe; external map route accuracy/denied-GPS interaction still needs manual verification."
-FR-013,Show optional court map and directions.,DONE,CourtMap.tsx and acceptance.spec.ts TC-019/020. Live search and directions opened at c3fbb6d (verification/map.json). Search can return multiple results.
+FR-013,Show optional court map and directions.,DONE,CourtMap.tsx and acceptance.spec.ts TC-019/020. Live search and directions opened at 335c1a0 (verification/map.json). Search can return multiple results.
 FR-014,Review selected slots and total booking price.,DONE,"services/bookings.py; CourtPage.tsx review/confirm. test_bookings.py, test_core_api.py, test_concurrency::test_ten_real_connections_confirm_only_one_whole_overlapping_booking; real browser multi-slot flow."
 FR-015,Validate booking eligibility and time rules.,DONE,"services/bookings.py; CourtPage.tsx review/confirm. test_bookings.py, test_core_api.py, test_concurrency::test_ten_real_connections_confirm_only_one_whole_overlapping_booking; real browser multi-slot flow."
 FR-016,Prevent overlapping bookings.,DONE,"services/bookings.py; CourtPage.tsx review/confirm. test_bookings.py, test_core_api.py, test_concurrency::test_ten_real_connections_confirm_only_one_whole_overlapping_booking; real browser multi-slot flow."
@@ -76,7 +76,7 @@ AC-F02-12,"FR-046, FR-014",DONE,test_srs_alignment::test_search_address_optional
 AC-F03-01,FR-010,DONE,"review.spec.ts::AC-F03-01: Owner-supplied HTTP JPEG URL decodes 640×427 in result/detail; deterministic local image server, no request interception. Separate real external Unsplash Owner URL also decoded 640×427; [review evidence](evidence/review-accessibility.json)."
 AC-F03-02,FR-011,DONE,"test_courts.py, business.spec.ts selection, responsive/Axe; external map route accuracy/denied-GPS interaction still needs manual verification"
 AC-F03-03,FR-012,DONE,"test_courts.py, business.spec.ts selection, responsive/Axe; external map route accuracy/denied-GPS interaction still needs manual verification"
-AC-F03-04,FR-013 (Should),DONE,CourtMap.tsx and acceptance.spec.ts TC-019/020. Live search and directions opened at c3fbb6d (verification/map.json). Search can return multiple results.
+AC-F03-04,FR-013 (Should),DONE,CourtMap.tsx and acceptance.spec.ts TC-019/020. Live search and directions opened at 335c1a0 (verification/map.json). Search can return multiple results.
 AC-F03-05,"FR-011, FR-012",DONE,"test_courts.py, business.spec.ts selection, responsive/Axe; external map route accuracy/denied-GPS interaction still needs manual verification"
 AC-F04-01,FR-014,DONE,"test_bookings.py, test_core_api.py, test_concurrency::test_ten_real_connections_confirm_only_one_whole_overlapping_booking; real browser multi-slot flow"
 AC-F04-02,FR-015,DONE,"test_bookings.py, test_core_api.py, test_concurrency::test_ten_real_connections_confirm_only_one_whole_overlapping_booking; real browser multi-slot flow"
@@ -164,15 +164,15 @@ BR-07,,DONE,"services/offers.py, api/offers.py, 0005_slot_offers; offer-aware bo
 BR-08,,DONE,"services/rooms.py, api/rooms.py, 0006_room_closure_reason; RoomsPage.tsx, booking room creation; test_rooms.py, test_room_links.py, test_room_concurrency.py, test_manual_room_closure_preserves_membership_and_booking; real browser Join/Keep/Leave/Close/cancel"
 BR-09,,DONE,"app/core/auth.py, app/api/identity.py; AuthPage.tsx, SessionProvider.tsx; test_srs_alignment::test_initial_roles_are_validated_once_and_profile_cannot_escalate; test_identity.py, test_auth_errors.py; bootstrap.spec.ts, session outage E2E"
 BR-10,,DONE,"services/bookings.py; CourtPage.tsx review/confirm; test_bookings.py, test_core_api.py, test_concurrency::test_ten_real_connections_confirm_only_one_whole_overlapping_booking; real browser multi-slot flow"
-NFR-01,,DONE,"c3fbb6d isolated k6 (verification/k6-summary.json). 340.59/441.99 ms p95, 0/1859 unexpected."
+NFR-01,,DONE,"335c1a0 isolated k6 (verification/k6-summary.json). 35.47/45.67 ms p95, 1/2460 unexpected. Concurrent local run missed latency thresholds."
 NFR-02,,DONE,"Real PostgreSQL independent connections and observed row-lock contention: 10 overlapping booking requests, schedule/price/maintenance races and F09 configuration/activation/cancellation/deactivation/booking races."
 NFR-03,,DONE,"Capacity 16 versus 17, final-place and duplicate joins, Join/Leave versus Close, cancellation/start closure, retained membership and accepted booking. test_room_concurrency.py."
 NFR-04,,DONE,"Real Firebase Auth Emulator API tests plus invalid/revoked/disabled/provider-error tests, both initial roles, protected role/profile, cross-Owner/Player reads/writes and manual-close ownership."
-NFR-05,,Partial,"c3fbb6d Lighthouse 100 across 30 states (verification/lighthouse.json). TC-065 requires human speech observations."
+NFR-05,,Partial,"335c1a0 Lighthouse 100 across 30 states (verification/lighthouse.json). TC-065 requires human speech observations."
 UC-01,Register,Mapped and exercised,bootstrap Firebase persistence; review duplicate email rejects provider registration and preserves initial role; backend initial-role/identity regressions.
 UC-02,Sign in/out,Mapped and exercised,review real wrong-password/valid retry; bootstrap sign-out/removes protected access; client outage/retry/expiry.
 UC-03,Search/preview,Mapped and exercised,"business combined criteria/preview/clear-time and keyboard; review two-prefix fixture; usability real delayed load, injected network error and retry to actual empty search."
-UC-04,Details/slots,DONE,CourtMap.tsx and acceptance.spec.ts TC-019/020. Live search and directions opened at c3fbb6d (verification/map.json). Search can return multiple results.
+UC-04,Details/slots,DONE,CourtMap.tsx and acceptance.spec.ts TC-019/020. Live search and directions opened at 335c1a0 (verification/map.json). Search can return multiple results.
 UC-05,Confirm one booking,Mapped and exercised,"usability two real price changes reject old quotes with zero bookings, preserve choices and require explicit reacceptance; real competing booking prunes only unavailable selection; injected network failure retains review, real retry succeeds. Backend quote/concurrency/whole-selection tests remain unchanged."
 UC-06,Own history,Mapped and exercised,business real combined booking/details/cancel; usability accepted-total snapshots; backend history/ownership tests.
 UC-07,Whole cancellation,Mapped and exercised,usability Keep leaves the real booking unchanged; business confirmed cancellation/releases all slots; backend exact receipt-time boundary/concurrency/F09 restore tests.

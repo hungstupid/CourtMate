@@ -1,0 +1,382 @@
+1
+00:00:00,000 --> 00:00:03,755
+CourtMate · T05 Nexora
+Tìm sân, đặt giờ và tìm bạn cùng chơi.
+
+2
+00:00:03,800 --> 00:00:10,022
+Khách có thể so sánh địa điểm và giá sân
+trước khi tạo tài khoản.
+
+3
+00:00:10,067 --> 00:00:14,722
+Muốn xem lịch đặt cá nhân,
+người chơi cần đăng nhập.
+
+4
+00:00:14,767 --> 00:00:20,155
+Khi đăng ký, ta chọn vai trò phù hợp
+với việc đặt sân hoặc quản lý sân.
+
+5
+00:00:20,200 --> 00:00:23,955
+Nhóm dùng một email riêng
+để đăng ký tài khoản minh họa.
+
+6
+00:00:24,000 --> 00:00:33,988
+Ứng dụng liên kết tài khoản mới
+với vai trò người chơi vừa chọn.
+
+7
+00:00:34,033 --> 00:00:42,822
+Trong hồ sơ, người chơi có thể sửa tên
+nhưng không tự đổi thành chủ sân.
+
+8
+00:00:42,867 --> 00:00:46,822
+Đăng xuất để kết thúc phiên dùng thử.
+
+9
+00:00:46,867 --> 00:00:50,622
+Chuyển sang phiên của chủ sân A.
+
+10
+00:00:50,667 --> 00:01:00,155
+Chủ sân đăng nhập để chuẩn bị
+lịch cho một trận cầu lông.
+
+11
+00:01:00,200 --> 00:01:03,988
+Chủ sân quản lý lịch và lượt đặt
+riêng cho từng sân trong danh sách.
+
+12
+00:01:04,033 --> 00:01:10,855
+Sân Bến Xanh là địa điểm minh họa
+cho trận cầu lông sắp tới.
+
+13
+00:01:10,900 --> 00:01:17,722
+Địa chỉ và khu vực giúp người chơi
+tìm sân gần nơi mình ở.
+
+14
+00:01:17,767 --> 00:01:23,388
+Giá cơ bản là 120.000 đồng mỗi giờ.
+Sân dành cho bốn người chơi cùng lúc.
+
+15
+00:01:23,433 --> 00:01:32,188
+Người chơi cũng cần biết tiện ích
+và cách liên hệ với sân.
+
+16
+00:01:32,233 --> 00:01:36,655
+Khi lưu sân mới, ta có thể thiết lập
+lịch nhận đặt ngay.
+
+17
+00:01:36,700 --> 00:01:46,688
+Sân mở cửa từ 6 giờ đến 22 giờ.
+Ta chọn các ngày nhận đặt trong tuần.
+
+18
+00:01:46,733 --> 00:01:53,955
+Lưu giờ hoạt động rồi chọn ngày thi đấu
+cách hôm nay ba ngày.
+
+19
+00:01:54,000 --> 00:01:59,155
+Ta chia khoảng từ 6 giờ đến 14 giờ
+thành các khung một giờ liên tiếp.
+
+20
+00:01:59,200 --> 00:02:06,388
+Trước khi công bố, chủ sân có thể
+đặt giá riêng cho khung cuối cùng.
+
+21
+00:02:06,433 --> 00:02:13,588
+Sau khi đối chiếu từng giờ và mức giá,
+ta công bố cả tám khung cùng lúc.
+
+22
+00:02:13,633 --> 00:02:20,688
+Riêng từ 12 giờ đến 13 giờ,
+sân cần tạm ngừng để bảo trì.
+
+23
+00:02:20,733 --> 00:02:26,422
+Xem trước khung giờ chịu ảnh hưởng
+để tránh chặn nhầm lịch.
+
+24
+00:02:26,467 --> 00:02:32,055
+Sau khi xác nhận, khung này sẽ không
+nhận lượt đặt mới.
+
+25
+00:02:32,100 --> 00:02:39,922
+Trở lại danh sách để bổ sung tiện ích
+cho sân Bến Xanh.
+
+26
+00:02:39,967 --> 00:02:49,722
+Mô tả mới cho biết sân có tủ giữ đồ.
+
+27
+00:02:49,767 --> 00:02:58,422
+Chuyển sang tài khoản người chơi A.
+Ta cần tìm sân vừa công bố lịch.
+
+28
+00:02:58,467 --> 00:03:04,088
+Tên nhập thừa một chữ số.
+Xóa bộ lọc rồi tìm theo tên ngắn hơn.
+
+29
+00:03:04,133 --> 00:03:09,988
+Thu hẹp kết quả theo môn cầu lông
+và khu vực Thủ Đức.
+
+30
+00:03:10,033 --> 00:03:18,955
+Chỉ tìm những giờ trống trong khoảng
+từ 6 giờ đến 14 giờ ngày thi đấu.
+
+31
+00:03:19,000 --> 00:03:24,222
+Có thể xem nhanh giờ trống và giá
+mà không cần rời kết quả tìm kiếm.
+
+32
+00:03:24,267 --> 00:03:29,055
+Người chơi kiểm tra địa chỉ, tiện ích
+và thông tin liên hệ trước khi đặt.
+
+33
+00:03:29,100 --> 00:03:35,655
+Để tìm đường đến sân, có thể nhập
+điểm xuất phát mà không cần bật GPS.
+
+34
+00:03:35,700 --> 00:03:40,322
+Chọn ngày thi đấu để đối chiếu
+lịch công khai với lịch của chủ sân.
+
+35
+00:03:40,367 --> 00:03:44,755
+Khung 12 giờ đến 13 giờ trùng bảo trì
+nên không thể chọn.
+
+36
+00:03:44,800 --> 00:03:50,222
+Nếu chọn 6 giờ rồi chọn 8 giờ,
+hai khung sẽ cách nhau một giờ.
+
+37
+00:03:50,267 --> 00:03:55,422
+Chỉ được chọn các giờ liên tiếp.
+A đổi sang khung 7 giờ đến 8 giờ.
+
+38
+00:03:55,467 --> 00:04:00,922
+Hai giờ chơi hết 240.000 đồng.
+Xem lại đơn chưa có nghĩa là đã giữ sân.
+
+39
+00:04:00,967 --> 00:04:07,055
+Trong phiên riêng, người chơi B chọn
+7 giờ đến 9 giờ, trùng với A một giờ.
+
+40
+00:04:07,100 --> 00:04:11,222
+B cũng thấy tổng 240.000 đồng.
+Cả hai vẫn chưa xác nhận.
+
+41
+00:04:11,267 --> 00:04:19,555
+Trước khi B xác nhận, chủ sân sửa giá
+khung 8 giờ lên 130.000 đồng.
+
+42
+00:04:19,600 --> 00:04:23,888
+B vẫn thấy báo giá cũ.
+Điều gì xảy ra nếu B xác nhận lúc này?
+
+43
+00:04:23,933 --> 00:04:26,288
+B cần duyệt lại giá 250.000 đồng.
+
+44
+00:04:26,333 --> 00:04:31,455
+A chỉ đặt từ 6 giờ đến 8 giờ,
+không trùng khung vừa đổi giá.
+
+45
+00:04:31,500 --> 00:04:36,222
+Cả hai giờ của A được xác nhận
+trong một đơn, tổng cộng 240.000 đồng.
+
+46
+00:04:36,267 --> 00:04:41,388
+B xác nhận sau khi A đã đặt.
+Hai lượt chọn trùng nhau từ 7 giờ đến 8 giờ.
+
+47
+00:04:41,433 --> 00:04:45,522
+Yêu cầu của B bị từ chối toàn bộ.
+Khung 8 giờ vẫn trống.
+
+48
+00:04:45,567 --> 00:04:48,455
+Tải lại lịch, B chọn được giờ 8–9.
+
+49
+00:04:48,500 --> 00:04:54,755
+Chủ sân lọc danh sách theo tên Bến Xanh
+để kiểm tra đơn vừa nhận.
+
+50
+00:04:54,800 --> 00:05:00,722
+Mã đơn, hai giờ chơi và tổng tiền
+khớp với xác nhận của A.
+
+51
+00:05:00,767 --> 00:05:06,588
+Nếu chủ sân định bảo trì lúc 6 giờ,
+lượt đặt của A sẽ bị ảnh hưởng.
+
+52
+00:05:06,633 --> 00:05:11,288
+Lượt đặt đã xác nhận được bảo vệ.
+Chủ sân phải chọn khoảng khác.
+
+53
+00:05:11,333 --> 00:05:16,755
+Chủ sân B không quản lý Bến Xanh.
+Cùng bộ lọc ấy không trả về đơn của A.
+
+54
+00:05:16,800 --> 00:05:20,355
+Mở đúng liên kết, chủ sân B
+vẫn bị từ chối truy cập.
+
+55
+00:05:20,400 --> 00:05:26,022
+Trong lịch sử của A, đơn mới có thể hủy
+vì còn ít nhất sáu giờ trước khi chơi.
+
+56
+00:05:26,067 --> 00:05:30,822
+A mở chi tiết đơn và chọn tổ chức
+một trận Open Play.
+
+57
+00:05:30,867 --> 00:05:35,155
+Sức chứa tính cả người tổ chức.
+Phòng chỉ có một người không hợp lệ.
+
+58
+00:05:35,200 --> 00:05:41,955
+A chọn hai người cho một trận đánh đơn.
+
+59
+00:05:42,000 --> 00:05:46,055
+Mới có A trong phòng.
+Phần dự kiến là 240.000 đồng.
+
+60
+00:05:46,100 --> 00:05:51,055
+Đơn đã liên kết với phòng này,
+nên nút tạo phòng được thay bằng nút xem.
+
+61
+00:05:51,100 --> 00:05:59,222
+B tìm trận đấu công khai
+theo địa chỉ của sân.
+
+62
+00:05:59,267 --> 00:06:04,722
+Phòng của A còn một chỗ.
+B xem giờ thi đấu và chi phí trước khi vào.
+
+63
+00:06:04,767 --> 00:06:11,222
+B xác nhận tham gia cùng A.
+
+64
+00:06:11,267 --> 00:06:15,688
+Phòng đã đủ hai người. Chi phí dự kiến
+giảm còn 120.000 đồng mỗi người.
+
+65
+00:06:15,733 --> 00:06:20,588
+Từ một phiên khác, người chơi C
+không thể vào khi phòng đã đầy.
+
+66
+00:06:20,633 --> 00:06:27,255
+Trở lại phiên của B.
+B chọn rời trận và xác nhận nhường chỗ.
+
+67
+00:06:27,300 --> 00:06:30,655
+Phòng mở lại.
+A dự kiến trả 240.000 đồng.
+
+68
+00:06:30,700 --> 00:06:35,522
+A muốn ngừng tìm bạn chơi
+nhưng vẫn giữ lượt đặt sân.
+
+69
+00:06:35,567 --> 00:06:41,655
+Chỉ người tổ chức mới có thể
+chủ động đóng phòng này.
+
+70
+00:06:41,700 --> 00:06:46,088
+Quay lại đơn gốc để kiểm tra.
+Đóng phòng không làm mất lượt đặt sân.
+
+71
+00:06:46,133 --> 00:06:50,755
+Nếu không còn nhu cầu chơi, A có thể
+hủy cả hai giờ trong cùng một lần.
+
+72
+00:06:50,800 --> 00:06:56,055
+A kiểm tra lại thời gian, tổng tiền
+rồi xác nhận hủy toàn bộ đơn.
+
+73
+00:06:56,100 --> 00:06:59,788
+Từ phiên của B, cả hai khung vừa hủy
+đều có thể chọn lại.
+
+74
+00:06:59,833 --> 00:07:03,588
+Chủ sân ngừng nhận đặt mới
+tại Bến Xanh.
+
+75
+00:07:03,633 --> 00:07:08,455
+Chủ sân vẫn quản lý được thông tin
+sau khi ngừng nhận lượt đặt.
+
+76
+00:07:08,500 --> 00:07:15,922
+Tìm lại từ phía khách để kiểm tra
+Bến Xanh đã rời danh sách công khai.
+
+77
+00:07:15,967 --> 00:07:20,722
+Với những sân còn mở, người chơi
+có thể xem giá ưu đãi theo từng giờ.
+
+78
+00:07:20,767 --> 00:07:25,788
+CourtMate · T05 Nexora
+Cảm ơn thầy cô đã theo dõi.

@@ -1,0 +1,286 @@
+{
+  "sha": "335c1a038ad185d98ff9d06e006138023a27e404",
+  "browser": "156.0.8078.4",
+  "observedAt": "2026-12-21T05:07:01.829Z",
+  "rows": [
+    {
+      "width": 375,
+      "controls": [
+        {
+          "name": "sport",
+          "tabs": 2,
+          "outline": "rgb(35, 121, 196) solid 3px"
+        },
+        {
+          "name": "preview",
+          "tabs": 20,
+          "outline": "rgb(35, 121, 196) solid 3px"
+        }
+      ],
+      "focus": [
+        {
+          "key": "Shift+Tab",
+          "inside": false,
+          "webpage": false,
+          "tag": "BODY"
+        },
+        {
+          "key": "Shift+Tab",
+          "inside": true,
+          "webpage": true,
+          "tag": "A"
+        },
+        {
+          "key": "Tab",
+          "inside": false,
+          "webpage": false,
+          "tag": "BODY"
+        },
+        {
+          "key": "Tab",
+          "inside": true,
+          "webpage": true,
+          "tag": "BUTTON"
+        },
+        {
+          "key": "Tab",
+          "inside": true,
+          "webpage": true,
+          "tag": "A"
+        },
+        {
+          "key": "Tab",
+          "inside": true,
+          "webpage": true,
+          "tag": "A"
+        },
+        {
+          "key": "Tab",
+          "inside": true,
+          "webpage": true,
+          "tag": "A"
+        },
+        {
+          "key": "Tab",
+          "inside": false,
+          "webpage": false,
+          "tag": "BODY"
+        },
+        {
+          "key": "Tab",
+          "inside": true,
+          "webpage": true,
+          "tag": "BUTTON"
+        },
+        {
+          "key": "Shift+Tab",
+          "inside": false,
+          "webpage": false,
+          "tag": "BODY"
+        }
+      ],
+      "preview": "- dialog \"Slot · Sân Thủ Đức\":\n  - heading \"Slot · Sân Thủ Đức\" [level=2]\n  - button \"Đóng hộp thoại\"\n  - paragraph: Các slot trống sắp tới, theo thứ tự thời gian. Chỉ giữ sân khi xác nhận thành công.\n  - link \"24/12/2026 · 10:00–11:00 Trống 120.000 ₫ →\":\n    - /url: /courts/f2922163-c863-4131-a4dc-e650a2c9ea63/slots?date=2026-12-24&slot=85064482-5f81-4e05-a97a-d8a28bd5ea3c\n    - text: 24/12/2026 · 10:00–11:00 Trống\n    - strong: 120.000 ₫ →\n  - link \"24/12/2026 · 11:00–12:00 Trống 120.000 ₫ →\":\n    - /url: /courts/f2922163-c863-4131-a4dc-e650a2c9ea63/slots?date=2026-12-24&slot=ea1e73a2-6490-4943-89a7-53484e4c0c8e\n    - text: 24/12/2026 · 11:00–12:00 Trống\n    - strong: 120.000 ₫ →\n  - link \"Xem lịch sân đầy đủ\":\n    - /url: /courts/f2922163-c863-4131-a4dc-e650a2c9ea63/slots",
+      "error": [
+        "Ngày và giờ · UTC+7",
+        "Nhập ngày giờ hợp lệ từ 01/01/2000 đến 00:00 ngày 01/01/2100 (giờ Việt Nam)."
+      ],
+      "live": [
+        [
+          "alert",
+          null,
+          "Nhập ngày giờ hợp lệ từ 01/01/2000 đến 00:00 ngày 01/01/2100 (giờ Việt Nam)."
+        ]
+      ],
+      "body": [
+        "rgb(22, 45, 37)",
+        "rgb(245, 247, 242)"
+      ]
+    },
+    {
+      "width": 768,
+      "controls": [
+        {
+          "name": "sport",
+          "tabs": 3,
+          "outline": "rgb(35, 121, 196) solid 3px"
+        },
+        {
+          "name": "preview",
+          "tabs": 20,
+          "outline": "rgb(35, 121, 196) solid 3px"
+        }
+      ],
+      "focus": [
+        {
+          "key": "Shift+Tab",
+          "inside": false,
+          "webpage": false,
+          "tag": "BODY"
+        },
+        {
+          "key": "Shift+Tab",
+          "inside": true,
+          "webpage": true,
+          "tag": "A"
+        },
+        {
+          "key": "Tab",
+          "inside": false,
+          "webpage": false,
+          "tag": "BODY"
+        },
+        {
+          "key": "Tab",
+          "inside": true,
+          "webpage": true,
+          "tag": "BUTTON"
+        },
+        {
+          "key": "Tab",
+          "inside": true,
+          "webpage": true,
+          "tag": "A"
+        },
+        {
+          "key": "Tab",
+          "inside": true,
+          "webpage": true,
+          "tag": "A"
+        },
+        {
+          "key": "Tab",
+          "inside": true,
+          "webpage": true,
+          "tag": "A"
+        },
+        {
+          "key": "Tab",
+          "inside": false,
+          "webpage": false,
+          "tag": "BODY"
+        },
+        {
+          "key": "Tab",
+          "inside": true,
+          "webpage": true,
+          "tag": "BUTTON"
+        },
+        {
+          "key": "Shift+Tab",
+          "inside": false,
+          "webpage": false,
+          "tag": "BODY"
+        }
+      ],
+      "preview": "- dialog \"Slot · Sân Thủ Đức\":\n  - heading \"Slot · Sân Thủ Đức\" [level=2]\n  - button \"Đóng hộp thoại\"\n  - paragraph: Các slot trống sắp tới, theo thứ tự thời gian. Chỉ giữ sân khi xác nhận thành công.\n  - link \"24/12/2026 · 10:00–11:00 Trống 120.000 ₫ →\":\n    - /url: /courts/f2922163-c863-4131-a4dc-e650a2c9ea63/slots?date=2026-12-24&slot=85064482-5f81-4e05-a97a-d8a28bd5ea3c\n    - text: 24/12/2026 · 10:00–11:00 Trống\n    - strong: 120.000 ₫ →\n  - link \"24/12/2026 · 11:00–12:00 Trống 120.000 ₫ →\":\n    - /url: /courts/f2922163-c863-4131-a4dc-e650a2c9ea63/slots?date=2026-12-24&slot=ea1e73a2-6490-4943-89a7-53484e4c0c8e\n    - text: 24/12/2026 · 11:00–12:00 Trống\n    - strong: 120.000 ₫ →\n  - link \"Xem lịch sân đầy đủ\":\n    - /url: /courts/f2922163-c863-4131-a4dc-e650a2c9ea63/slots",
+      "error": [
+        "Ngày và giờ · UTC+7",
+        "Nhập ngày giờ hợp lệ từ 01/01/2000 đến 00:00 ngày 01/01/2100 (giờ Việt Nam)."
+      ],
+      "live": [
+        [
+          "alert",
+          null,
+          "Nhập ngày giờ hợp lệ từ 01/01/2000 đến 00:00 ngày 01/01/2100 (giờ Việt Nam)."
+        ]
+      ],
+      "body": [
+        "rgb(22, 45, 37)",
+        "rgb(245, 247, 242)"
+      ]
+    },
+    {
+      "width": 1280,
+      "controls": [
+        {
+          "name": "sport",
+          "tabs": 3,
+          "outline": "rgb(35, 121, 196) solid 3px"
+        },
+        {
+          "name": "preview",
+          "tabs": 20,
+          "outline": "rgb(35, 121, 196) solid 3px"
+        }
+      ],
+      "focus": [
+        {
+          "key": "Shift+Tab",
+          "inside": false,
+          "webpage": false,
+          "tag": "BODY"
+        },
+        {
+          "key": "Shift+Tab",
+          "inside": true,
+          "webpage": true,
+          "tag": "A"
+        },
+        {
+          "key": "Tab",
+          "inside": false,
+          "webpage": false,
+          "tag": "BODY"
+        },
+        {
+          "key": "Tab",
+          "inside": true,
+          "webpage": true,
+          "tag": "BUTTON"
+        },
+        {
+          "key": "Tab",
+          "inside": true,
+          "webpage": true,
+          "tag": "A"
+        },
+        {
+          "key": "Tab",
+          "inside": true,
+          "webpage": true,
+          "tag": "A"
+        },
+        {
+          "key": "Tab",
+          "inside": true,
+          "webpage": true,
+          "tag": "A"
+        },
+        {
+          "key": "Tab",
+          "inside": false,
+          "webpage": false,
+          "tag": "BODY"
+        },
+        {
+          "key": "Tab",
+          "inside": true,
+          "webpage": true,
+          "tag": "BUTTON"
+        },
+        {
+          "key": "Shift+Tab",
+          "inside": false,
+          "webpage": false,
+          "tag": "BODY"
+        }
+      ],
+      "preview": "- dialog \"Slot · Sân Thủ Đức\":\n  - heading \"Slot · Sân Thủ Đức\" [level=2]\n  - button \"Đóng hộp thoại\"\n  - paragraph: Các slot trống sắp tới, theo thứ tự thời gian. Chỉ giữ sân khi xác nhận thành công.\n  - link \"24/12/2026 · 10:00–11:00 Trống 120.000 ₫ →\":\n    - /url: /courts/f2922163-c863-4131-a4dc-e650a2c9ea63/slots?date=2026-12-24&slot=85064482-5f81-4e05-a97a-d8a28bd5ea3c\n    - text: 24/12/2026 · 10:00–11:00 Trống\n    - strong: 120.000 ₫ →\n  - link \"24/12/2026 · 11:00–12:00 Trống 120.000 ₫ →\":\n    - /url: /courts/f2922163-c863-4131-a4dc-e650a2c9ea63/slots?date=2026-12-24&slot=ea1e73a2-6490-4943-89a7-53484e4c0c8e\n    - text: 24/12/2026 · 11:00–12:00 Trống\n    - strong: 120.000 ₫ →\n  - link \"Xem lịch sân đầy đủ\":\n    - /url: /courts/f2922163-c863-4131-a4dc-e650a2c9ea63/slots",
+      "error": [
+        "Ngày và giờ · UTC+7",
+        "Nhập ngày giờ hợp lệ từ 01/01/2000 đến 00:00 ngày 01/01/2100 (giờ Việt Nam)."
+      ],
+      "live": [
+        [
+          "alert",
+          null,
+          "Nhập ngày giờ hợp lệ từ 01/01/2000 đến 00:00 ngày 01/01/2100 (giờ Việt Nam)."
+        ]
+      ],
+      "body": [
+        "rgb(22, 45, 37)",
+        "rgb(245, 247, 242)"
+      ]
+    }
+  ]
+}

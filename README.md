@@ -41,8 +41,8 @@ Run `make auth-emulator`, `make dev-api` and `make dev-web` in separate terminal
 
 ## PA5 evidence
 
-- [Report](pa/PA5/T05-PA5.docx) and [case results](docs/test/pa4-pa5/verification/PA4.csv). The [verification notes](docs/test/pa4-pa5/verification/) distinguish automated results from outstanding user acceptance.
-- [Production recording](https://drive.google.com/file/d/1ZK3MyFwz6pLbFCGIpHWGE1TkYQfhP4dY/view) (08:30, Vietnamese captions, Drive access required) and [38 Must requirements by timestamp](docs/test/pa4-pa5/verification/video-matrix.csv).
+- [DOCX](pa/PA5/T05-PA5.docx), [PDF](pa/PA5/T05-PA5.pdf) and [case results](docs/test/pa4-pa5/verification/PA4.csv). The [verification notes](docs/test/pa4-pa5/verification/) distinguish automated results from outstanding user acceptance.
+- [CourtMate demo](https://drive.google.com/file/d/1ZK3MyFwz6pLbFCGIpHWGE1TkYQfhP4dY/view) (07:26, [Vietnamese captions](docs/test/pa4-pa5/verification/T05-PA5-Demo.srt), silent) and [38 Must requirements by timestamp](docs/test/pa4-pa5/verification/video-matrix.csv).
 
 ## Repository Structure
 

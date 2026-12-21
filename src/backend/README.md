@@ -90,13 +90,13 @@ To apply Ruff formatting before review, run `uv run ruff format .`.
 | `pyproject.toml` | Dependencies, Python constraints and tool configuration |
 | `uv.lock` | Resolved dependency versions |
 
-Run commands from this directory so `app.main:app` imports correctly. Use the existing [contribution rules](../../CONTRIBUTING.md) for further changes; this authorized implementation draft remains on `chore/project-bootstrap` and must not be merged automatically.
+Run commands from this directory so `app.main:app` imports correctly. Use the existing [contribution rules](../../CONTRIBUTING.md) for further changes. The [PA5 evidence](../../docs/test/pa4-pa5/verification/) distinguishes the application release from later tests.
 
 November release verification: **230 pytest**, **12 Playwright**, frontend lint/typecheck/build, backend Ruff and additive migration/drift checks passed locally. Lighthouse accessibility 100 on the three documented public pages; local 30-VU k6 thresholds passed. Exact scope, pending manual checks and CI/deployment evidence are in [the release report](../../docs/development/frontend-release-report.md).
 
 ## Existing Render deployment
 
-The service tracks `chore/project-bootstrap`, with root directory `src/backend` and `autoDeployTrigger: checksPass`. Frontend-only and root documentation changes normally do not trigger this backend service. [Render's monorepo rules](https://render.com/docs/monorepo-support) filter changes by root directory; [After CI Checks Pass](https://render.com/docs/deploys#integrating-with-ci) also requires at least one successful check on the relevant commit. A green check on a different commit does not prove a deploy occurred.
+The PA5 Render service tracks `main` (see the [deployment guide](../../docs/development/setup.md#cloud-resources-and-deployment-lifecycle) for the tagged configuration mismatch), with root directory `src/backend` and `autoDeployTrigger: checksPass`. Frontend-only and root documentation changes normally do not trigger this backend service. [Render's monorepo rules](https://render.com/docs/monorepo-support) filter changes by root directory; [After CI Checks Pass](https://render.com/docs/deploys#integrating-with-ci) also requires at least one successful check on the relevant commit. A green check on a different commit does not prove a deploy occurred.
 
 Push each deployable backend commit with its checks, then inspect the service's deploy events and `/health` `X-CourtMate-Commit` header. Compare the frontend's `/version.json` separately. Do not change to On Commit to bypass failed/missing checks, and do not label a manual deployment as automatic. CI uses isolated PostgreSQL/Firebase Emulator; passing CI does not authorize production business-data writes. The acceptance report records current SHAs, actual trigger and any unresolved event-delivery gap.
 

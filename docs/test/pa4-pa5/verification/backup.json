@@ -1,5 +1,5 @@
 {
-  "commit": "562d27242f5751fab8b9feafeeafa2ec1f0f48bb",
+  "commit": "335c1a038ad185d98ff9d06e006138023a27e404",
   "run_id": null,
   "postgres": "17.12",
   "pg_tools": {
@@ -14,7 +14,7 @@
     "players": 128,
     "courts": 64,
     "published_slots": 10000,
-    "future_slots": 8640,
+    "future_slots": 8960,
     "bookings": 450,
     "cancelled_bookings": 93,
     "rooms": 64,
@@ -32,7 +32,7 @@
   "tables": {
     "users": {
       "rows": 146,
-      "sha256": "947d46b79c93b9fbe40e1d6ae3371c05575558356e1f716838ea0841ddc1f0c2"
+      "sha256": "998cb3b9b74f1a30f66ef2213431b3ea8a28f8a088ec59c3f38e28688aabc348"
     },
     "courts": {
       "rows": 64,
@@ -40,11 +40,11 @@
     },
     "bookings": {
       "rows": 450,
-      "sha256": "b7fa0f0520301e9204ada76ce32961e0d0828d80a11408d9a0b589aa6f78864e"
+      "sha256": "633e4cde2e2d071f49c1d45488ad9ae65ee3b6574f9af704caca2dd203cab8fd"
     },
     "maintenance_blocks": {
       "rows": 32,
-      "sha256": "d3f2ca37c7ae27f21b4b1656c9824da61d45bf8bdf26d91a9065dc6137bfc2c1"
+      "sha256": "317f0a329e37b1cf97c8bff330917577e12dcc77374f742a2a12f99d7ed969db"
     },
     "operating_hours": {
       "rows": 448,
@@ -52,27 +52,27 @@
     },
     "slots": {
       "rows": 10000,
-      "sha256": "f06cdd8888e2a8c56315e525b58d045c29fe2b2320810effc9c5d970a177279b"
+      "sha256": "559f9eff559dee2afe946972dd807007266a0779f3e6cad6e0e99ca72e72e654"
     },
     "booking_slots": {
       "rows": 578,
-      "sha256": "1a5c8876d28b331e1b10b46650b22c5bc98ab22e81068e275c0d6cf08b41f3ba"
+      "sha256": "d85cee4738dac786295f657631c091a7274f8ea7d4a6122a1f4e723601534239"
     },
     "rooms": {
       "rows": 64,
-      "sha256": "35181be65aa7135dd92a9de90f04bce6da5137b535d55ca465c57d3f943c3bb1"
+      "sha256": "efc8490650bba20bd6edb4e4fa41de5bc6c5c8001d6f04829b7561d6f7e961e5"
     },
     "slot_offers": {
       "rows": 64,
-      "sha256": "0a6d387f954f6f721f0a025e7f2658367ba350f143a064426b8315d6158a17bf"
+      "sha256": "2dab61f20d4334a0b7f8ae9d28cb9624d1ac92dcabf53bd0b198eb120cea4935"
     },
     "room_members": {
       "rows": 207,
-      "sha256": "916badb9463df4485ef6963ff57c36069dbf3ccef82b104ffba85419b860cabf"
+      "sha256": "a84d9932f1539feed85975e7d591c784d69090a8dec8e0dd699e774b6fc6c002"
     },
     "slot_claims": {
       "rows": 460,
-      "sha256": "819f1e32309c9581c6702f990aa24f656014fe30e3f73983674a1e8fe9083aab"
+      "sha256": "b8a41ebe78f1504cbc580623d98121c1f260d6d6be351708f7ee5e30ca377039"
     }
   },
   "constraints_matched": 54,

@@ -1,7 +1,7 @@
 {
-  "commit": "c3fbb6d19c2658b1f7335c6574f3f8c708ab53b0",
-  "run_id": null,
-  "platform": "macOS-14.6.1-arm64-arm-64bit",
+  "commit": "335c1a038ad185d98ff9d06e006138023a27e404",
+  "run_id": "50732669715",
+  "platform": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
   "workload": {
     "vus": 30,
     "warmup_s": 5,
@@ -13,8 +13,7 @@
   "players": 30,
   "owners": 1,
   "booking_status_counts": {
-    "CANCELLED": 142,
-    "CONFIRMED": 1
+    "CANCELLED": 368
   },
   "overlapping_confirmed_intervals": 0,
   "complete_snapshots_and_claims": true,

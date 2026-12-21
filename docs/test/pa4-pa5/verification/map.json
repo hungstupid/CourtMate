@@ -1,6 +1,6 @@
 {
-  "sha": "c3fbb6d19c2658b1f7335c6574f3f8c708ab53b0",
-  "time": "2026-12-20T13:36:09.498Z",
+  "sha": "335c1a038ad185d98ff9d06e006138023a27e404",
+  "time": "2026-12-21T05:08:54.841Z",
   "browser": "156.0.8078.4",
   "frames": [
     [
@@ -26,5 +26,5 @@
     "title": "Đại Học Khoa Học Tự Nhiên - 227 Nguyễn Văn Cừ to 12 Số 8 - Google Maps",
     "canvas": 4
   },
-  "slots": "http://localhost:5188/courts/e22132f2-229b-4eaf-a556-80810322ea40/slots"
+  "slots": "http://localhost:5188/courts/f2922163-c863-4131-a4dc-e650a2c9ea63/slots"
 }
