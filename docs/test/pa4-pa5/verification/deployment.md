@@ -1,6 +1,26 @@
-# CourtMate public smoke checks, 21 December 2026
+# CourtMate public smoke checks, 21–22 December 2026
 
-## PA5 release candidate
+## 22 December, 10:14–10:15 ICT · public read recovery rollout
+
+[PR #128 checks](https://github.com/hungstupid/CourtMate/actions/runs/50959747148) passed for [1e477e8](https://github.com/hungstupid/CourtMate/commit/1e477e8175de2580dbac290350587356b06e9111). The operator exported the frontend from that commit, supplied its SHA to the production build and checked the candidate version before [Vercel promotion](https://vercel.com/court-mate/courtmate/4KZi8gtmFzzjk4iaNtkBjhKGcpnh). Public `version.json` then reported `1e477e8`. Render still served `d1db237`. The backend difference was confined to tests.
+
+The operator repeated all 24 read-only browser checks described below on the production domain after promotion. All passed, including direct detail reloads and the schedule at each width. The ten-court listing narrowed to one result. No console errors, unexpected request failures, horizontal overflow or HTTP errors occurred. Readiness returned HTTP 200 in 306 ms with database OK and health returned HTTP 200 in 88 ms. These warm checks do not establish availability during future provider challenges.
+
+## 22 December, 10:01–10:04 ICT · incident on the public route
+
+The Vercel version file and Render's live deployment record still identified `d1db237`. Render listed `main`, checks after CI, the Vercel origin in CORS and a pooled Neon connection. The repository's blueprint and Vercel automatic deployment rule still named the bootstrap branch. [PR #123](https://github.com/hungstupid/CourtMate/pull/123) addresses deployment automation. It does not change how the browser connects to the API.
+
+- From the operator's network, HTTPS requests to health and readiness returned 429 without a CORS allow-origin header. One readiness response contained `cf-mitigated: challenge`. The first 429 arrived in 354 ms. The latest application readiness entry available in the Render log sample was HTTP 200 at 05:10 ICT. The failed probes produced no corresponding application entries in that sample.
+- At 375, 768 and 1280 CSS px, Chromium loaded the home, filtered search, Open Play, deals and login HTML routes with HTTP 200. Five API fetches failed at each width and the console reported ten errors per width. No court link appeared, so this run could not test detail, reload or slots. The immediate provider response differs from the 43.64 s cold start below. A successful HTML route alone does not establish API availability.
+- The separate read-only `make demo-verify` check confirmed that Neon matched the migration heads and reported no catalogue violations. It found ten demo courts, 563 published slots including 460 in the future, 16 bookings, five rooms including three open, six offers including one active, and four maintenance periods. This check did not use the public Render route.
+
+At 10:05:46 ICT Render logged application startup. The first successful readiness log followed at 10:05:51. The operator received HTTP 200 for readiness (301 ms, database OK) and health (170 ms), both with the expected CORS origin. Recovery preceded the client update. The logs support a startup delay and an intermittent provider challenge, with no evidence of a schema mismatch.
+
+At 10:06 ICT the operator and a [GitHub-hosted Chromium run](https://github.com/hungstupid/CourtMate/actions/runs/50959934088/attempts/1) independently checked both services at `d1db237`. Each completed 24 checks across 375, 768 and 1280 px. The listing showed ten courts and the name filter reduced it to one. Detail, direct reload, the schedule date picker, Open Play, deals and login rendered at each width with no horizontal overflow, console errors or unexpected network failures. The [read-only script](https://github.com/hungstupid/CourtMate/blob/f9f5920/src/frontend/smoke.cjs) did not submit forms.
+
+The [client regression](../../../../src/frontend/e2e/client.spec.ts) injects a network failure followed by HTTP 503 and then success. It also verifies a three-attempt limit on persistent 503, a shared deadline, and one attempt each for a visible 429 and a failed POST. The client waits 750 ms and 1.5 seconds before retrying public GET requests within the original timeout. Browsers can expose a cross-origin challenge as a generic network failure. Retries cannot resolve a persistent provider challenge.
+
+## 21 December · PA5 release candidate
 
 At 18:52 ICT both public endpoints reported `d1db2373f2bb026783b5f6ba1ea45459dbd86875`, the merge of PR #125. Its main-branch CI passed 315 pytest items, 70 Playwright scenarios and the Node contract. [CI and test archive](https://github.com/hungstupid/CourtMate/actions/runs/50786960120/artifacts/17432685119)
 

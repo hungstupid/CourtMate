@@ -1,0 +1,313 @@
+{
+  "commit": "1e477e8175de2580dbac290350587356b06e9111",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+  "method": "Lighthouse snapshot with screen emulation disabled. Puppeteer set each viewport to the specified CSS width and height 900. Isolated local Vite, PostgreSQL and Firebase Auth Emulator. Both dialogs opened with Enter and dismissed with Escape. Focus records the active element text after dismissal.",
+  "snapshots": [
+    {
+      "name": "Login",
+      "width": 375,
+      "time": "2026-12-22T03:04:57.614Z",
+      "version": "13.6.0",
+      "score": 100,
+      "contrast": 1,
+      "failed": [],
+      "overflow": false
+    },
+    {
+      "name": "Login",
+      "width": 768,
+      "time": "2026-12-22T03:05:00.205Z",
+      "version": "13.6.0",
+      "score": 100,
+      "contrast": 1,
+      "failed": [],
+      "overflow": false
+    },
+    {
+      "name": "Login",
+      "width": 1280,
+      "time": "2026-12-22T03:05:02.699Z",
+      "version": "13.6.0",
+      "score": 100,
+      "contrast": 1,
+      "failed": [],
+      "overflow": false
+    },
+    {
+      "name": "Discovery",
+      "width": 375,
+      "time": "2026-12-22T03:05:06.149Z",
+      "version": "13.6.0",
+      "score": 100,
+      "contrast": 1,
+      "failed": [],
+      "overflow": false
+    },
+    {
+      "name": "Discovery",
+      "width": 768,
+      "time": "2026-12-22T03:05:08.679Z",
+      "version": "13.6.0",
+      "score": 100,
+      "contrast": 1,
+      "failed": [],
+      "overflow": false
+    },
+    {
+      "name": "Discovery",
+      "width": 1280,
+      "time": "2026-12-22T03:05:11.180Z",
+      "version": "13.6.0",
+      "score": 100,
+      "contrast": 1,
+      "failed": [],
+      "overflow": false
+    },
+    {
+      "name": "Detail",
+      "width": 375,
+      "time": "2026-12-22T03:05:14.549Z",
+      "version": "13.6.0",
+      "score": 100,
+      "contrast": 1,
+      "failed": [],
+      "overflow": false
+    },
+    {
+      "name": "Detail",
+      "width": 768,
+      "time": "2026-12-22T03:05:16.952Z",
+      "version": "13.6.0",
+      "score": 100,
+      "contrast": 1,
+      "failed": [],
+      "overflow": false
+    },
+    {
+      "name": "Detail",
+      "width": 1280,
+      "time": "2026-12-22T03:05:19.567Z",
+      "version": "13.6.0",
+      "score": 100,
+      "contrast": 1,
+      "failed": [],
+      "overflow": false
+    },
+    {
+      "name": "Slots",
+      "width": 375,
+      "time": "2026-12-22T03:05:23.952Z",
+      "version": "13.6.0",
+      "score": 100,
+      "contrast": 1,
+      "failed": [],
+      "overflow": false
+    },
+    {
+      "name": "Slots",
+      "width": 768,
+      "time": "2026-12-22T03:05:26.464Z",
+      "version": "13.6.0",
+      "score": 100,
+      "contrast": 1,
+      "failed": [],
+      "overflow": false
+    },
+    {
+      "name": "Slots",
+      "width": 1280,
+      "time": "2026-12-22T03:05:28.916Z",
+      "version": "13.6.0",
+      "score": 100,
+      "contrast": 1,
+      "failed": [],
+      "overflow": false
+    },
+    {
+      "name": "History",
+      "width": 375,
+      "time": "2026-12-22T03:05:34.072Z",
+      "version": "13.6.0",
+      "score": 100,
+      "contrast": 1,
+      "failed": [],
+      "overflow": false
+    },
+    {
+      "name": "History",
+      "width": 768,
+      "time": "2026-12-22T03:05:36.485Z",
+      "version": "13.6.0",
+      "score": 100,
+      "contrast": 1,
+      "failed": [],
+      "overflow": false
+    },
+    {
+      "name": "History",
+      "width": 1280,
+      "time": "2026-12-22T03:05:39.081Z",
+      "version": "13.6.0",
+      "score": 100,
+      "contrast": 1,
+      "failed": [],
+      "overflow": false
+    },
+    {
+      "name": "OpenPlay",
+      "width": 375,
+      "time": "2026-12-22T03:05:42.345Z",
+      "version": "13.6.0",
+      "score": 100,
+      "contrast": 1,
+      "failed": [],
+      "overflow": false
+    },
+    {
+      "name": "OpenPlay",
+      "width": 768,
+      "time": "2026-12-22T03:05:44.734Z",
+      "version": "13.6.0",
+      "score": 100,
+      "contrast": 1,
+      "failed": [],
+      "overflow": false
+    },
+    {
+      "name": "OpenPlay",
+      "width": 1280,
+      "time": "2026-12-22T03:05:47.116Z",
+      "version": "13.6.0",
+      "score": 100,
+      "contrast": 1,
+      "failed": [],
+      "overflow": false
+    },
+    {
+      "name": "Profile",
+      "width": 375,
+      "time": "2026-12-22T03:05:50.269Z",
+      "version": "13.6.0",
+      "score": 100,
+      "contrast": 1,
+      "failed": [],
+      "overflow": false
+    },
+    {
+      "name": "Profile",
+      "width": 768,
+      "time": "2026-12-22T03:05:52.693Z",
+      "version": "13.6.0",
+      "score": 100,
+      "contrast": 1,
+      "failed": [],
+      "overflow": false
+    },
+    {
+      "name": "Profile",
+      "width": 1280,
+      "time": "2026-12-22T03:05:55.131Z",
+      "version": "13.6.0",
+      "score": 100,
+      "contrast": 1,
+      "failed": [],
+      "overflow": false
+    },
+    {
+      "name": "Calendar",
+      "width": 375,
+      "time": "2026-12-22T03:05:59.068Z",
+      "version": "13.6.0",
+      "score": 100,
+      "contrast": 1,
+      "failed": [],
+      "overflow": false
+    },
+    {
+      "name": "Calendar",
+      "width": 768,
+      "time": "2026-12-22T03:06:01.639Z",
+      "version": "13.6.0",
+      "score": 100,
+      "contrast": 1,
+      "failed": [],
+      "overflow": false
+    },
+    {
+      "name": "Calendar",
+      "width": 1280,
+      "time": "2026-12-22T03:06:04.135Z",
+      "version": "13.6.0",
+      "score": 100,
+      "contrast": 1,
+      "failed": [],
+      "overflow": false
+    },
+    {
+      "name": "Preview",
+      "width": 375,
+      "time": "2026-12-22T03:06:14.515Z",
+      "version": "13.6.0",
+      "score": 100,
+      "contrast": 1,
+      "failed": [],
+      "overflow": false,
+      "focus": "Xem slot ↗"
+    },
+    {
+      "name": "Preview",
+      "width": 768,
+      "time": "2026-12-22T03:06:17.386Z",
+      "version": "13.6.0",
+      "score": 100,
+      "contrast": 1,
+      "failed": [],
+      "overflow": false,
+      "focus": "Xem slot ↗"
+    },
+    {
+      "name": "Preview",
+      "width": 1280,
+      "time": "2026-12-22T03:06:20.147Z",
+      "version": "13.6.0",
+      "score": 100,
+      "contrast": 1,
+      "failed": [],
+      "overflow": false,
+      "focus": "Xem slot ↗"
+    },
+    {
+      "name": "Review",
+      "width": 375,
+      "time": "2026-12-22T03:06:23.857Z",
+      "version": "13.6.0",
+      "score": 100,
+      "contrast": 1,
+      "failed": [],
+      "overflow": false,
+      "focus": "Xem lại đặt sân"
+    },
+    {
+      "name": "Review",
+      "width": 768,
+      "time": "2026-12-22T03:06:26.599Z",
+      "version": "13.6.0",
+      "score": 100,
+      "contrast": 1,
+      "failed": [],
+      "overflow": false,
+      "focus": "Xem lại đặt sân"
+    },
+    {
+      "name": "Review",
+      "width": 1280,
+      "time": "2026-12-22T03:06:29.384Z",
+      "version": "13.6.0",
+      "score": 100,
+      "contrast": 1,
+      "failed": [],
+      "overflow": false,
+      "focus": "Xem lại đặt sân"
+    }
+  ]
+}

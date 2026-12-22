@@ -214,3 +214,40 @@ test('a late 401 for the previous identity leaves the new login active', async (
     await next.context.close()
   }
 })
+
+test('public reads recover within a fixed budget and writes are never replayed', async ({ page }) => {
+  await page.goto('/')
+  const counts: Record<string, number> = {}
+  await page.route('**/regression-recovery/*', async (route) => {
+    const key = new URL(route.request().url()).pathname.split('/').pop()!
+    counts[key] = (counts[key] ?? 0) + 1
+    if (key === 'startup' && counts[key] === 1) return route.abort('failed')
+    const status = key === 'startup' && counts[key] === 3 ? 200 : key === 'limited' ? 429 : 503
+    await route.fulfill({
+      status,
+      json: { status },
+      headers: { 'Access-Control-Allow-Origin': 'http://localhost:5173' },
+    })
+  })
+  const statuses = await page.evaluate(async () => {
+    // @ts-expect-error Vite serves the local source module.
+    const { apiRequest } = await import('/src/lib/api.ts')
+    const results = []
+    for (const key of ['startup', 'down', 'limited', 'write', 'deadline']) {
+      try {
+        const data = await apiRequest('/regression-recovery/' + key, {
+          authenticated: false,
+          method: key === 'write' ? 'POST' : 'GET',
+          timeoutMs: key === 'deadline' ? 500 : 10000,
+        })
+        results.push(data.status)
+      } catch (error) {
+        const value = error as { status: number; kind: string }
+        results.push(value.status || value.kind)
+      }
+    }
+    return results
+  })
+  expect(statuses).toEqual([200, 503, 429, 503, 'timeout'])
+  expect(counts).toEqual({ startup: 3, down: 3, limited: 1, write: 1, deadline: 1 })
+})
