@@ -35,7 +35,7 @@ test('NVDA and Chrome on isolated CourtMate', async ({ browser }) => {
         await p.goto(url, { waitUntil: 'networkidle' })
       }
       async function log(task: string) {
-        await p.waitForTimeout(800)
+        await p.waitForTimeout(1300)
         const speech = [...(await nvda.spokenPhraseLog())]
         await nvda.perform(nvda.keyboardCommands.reportCurrentFocus, {
           capture: true,
@@ -72,7 +72,7 @@ test('NVDA and Chrome on isolated CourtMate', async ({ browser }) => {
         await nvda.capture(
           async () => {
             await reach(l)
-            await p.waitForTimeout(450)
+            await p.waitForTimeout(650)
           },
           { capture: true },
         )
