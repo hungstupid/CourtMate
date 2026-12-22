@@ -309,7 +309,10 @@ export function CourtsPage() {
           Chỉnh ngày giờ hoặc xóa thời gian để tìm sân.
         </Empty>
       ) : resource.loading ? (
-        <Loading>Đang tải sân…</Loading>
+        <>
+          <Loading>Đang tải sân…</Loading>
+          <p className="muted">Lần kết nối đầu tiên có thể mất khoảng một phút.</p>
+        </>
       ) : resource.error ? (
         <ErrorNotice message={resource.error} retry={resource.reload} />
       ) : !resource.data?.length ? (

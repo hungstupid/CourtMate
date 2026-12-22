@@ -48,6 +48,34 @@ async function abortable<T>(
   }
 }
 
+// Share one deadline across all attempts. A failed write may already have committed.
+async function fetchWithRecovery(
+  path: string,
+  init: RequestInit,
+  signal: AbortSignal,
+  publicRead: boolean
+) {
+  const delays = publicRead ? [750, 1500] : []
+  for (let attempt = 0; ; attempt++) {
+    signal.throwIfAborted()
+    const delay = delays[attempt]
+    try {
+      const response = await fetch(`${API_BASE_URL}${path}`, { ...init, signal })
+      if (
+        delay === undefined ||
+        ![502, 503, 504].includes(response.status) ||
+        response.headers.has('Retry-After')
+      )
+        return response
+      await response.body?.cancel()
+    } catch (error) {
+      if (delay === undefined || signal.aborted || !(error instanceof TypeError))
+        throw error
+    }
+    await abortable(new Promise((resolve) => setTimeout(resolve, delay)), signal)
+  }
+}
+
 export async function apiRequest<T>(
   path: string,
   options: RequestOptions = {}
@@ -76,14 +104,19 @@ export async function apiRequest<T>(
       const token = await abortable(user.getIdToken(), combined)
       headers.set('Authorization', `Bearer ${token}`)
     }
-    const response = await fetch(`${API_BASE_URL}${path}`, {
-      ...init,
-      headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
-      signal: combined,
-    })
+    const response = await fetchWithRecovery(
+      path,
+      {
+        ...init,
+        headers,
+        body: body === undefined ? undefined : JSON.stringify(body),
+      },
+      combined,
+      !authenticated && (init.method ?? 'GET').toUpperCase() === 'GET' && body === undefined
+    )
     if (!response.ok) {
       const messages: Record<number, string> = {
+        429: 'Dịch vụ đang giới hạn truy cập. Vui lòng chờ một phút rồi thử lại.',
         401: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
         403: 'Bạn không có quyền thực hiện thao tác này.',
         409: 'Dữ liệu đã thay đổi. Vui lòng làm mới và thử lại.',
@@ -221,7 +254,7 @@ export async function apiRequest<T>(
     }
     throw new ApiError(
       0,
-      'Không thể kết nối. Kiểm tra mạng và thử lại.',
+      'Không thể kết nối. Kiểm tra mạng và thử lại sau ít phút.',
       'network'
     )
   }

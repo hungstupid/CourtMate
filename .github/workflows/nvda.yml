@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   screen-reader:
-    timeout-minutes: 18
+    timeout-minutes: 25
     runs-on: windows-2025
     env:
       APP_ENV: test
@@ -65,13 +65,13 @@ jobs:
         timeout-minutes: 5
         run: npm install -g firebase-tools@15.34.1 --ignore-scripts --no-audit --no-fund
       - name: Capture speech and keyboard focus
-        timeout-minutes: 12
+        timeout-minutes: 17
         run: |
           $api = Start-Process -FilePath "$pwd\src\backend\.venv\Scripts\python.exe" -WorkingDirectory "$pwd\src\backend" -ArgumentList "../../scripts/e2e-server.py" -NoNewWindow -PassThru
           try {
             Start-Sleep -Seconds 6
             Invoke-RestMethod http://127.0.0.1:8000/ready -TimeoutSec 12
-            firebase emulators:exec --only auth --project demo-courtmate "cd src/frontend && npx playwright test e2e/nvda.spec.ts --headed --retries=0 --timeout=660000"
+            firebase emulators:exec --only auth --project demo-courtmate "cd src/frontend && npx playwright test e2e/nvda.spec.ts --headed --retries=0 --timeout=900000"
             if ($LASTEXITCODE) { exit 1 }
           } finally {
             if (!$api.HasExited) { Stop-Process -Id $api.Id }

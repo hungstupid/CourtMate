@@ -149,6 +149,7 @@ test('NVDA and Chrome on isolated CourtMate', async ({ browser }) => {
       ).toBeVisible()
       const url = p.url()
       await visit(member, '/rooms')
+      await tabTo(p.getByRole('button', { name: 'Tìm phòng', exact: true }))
       await log('Open Play listing')
       await visit(member, url)
       await press(button('Tham gia phòng'), 'Join dialog')
