@@ -1,0 +1,37 @@
+{
+  "run": "50959747148",
+  "pytest": 341,
+  "playwright": 71,
+  "observations": 196,
+  "axeViolations": 0,
+  "horizontalOverflow": 0,
+  "widths": [
+    320,
+    375,
+    390,
+    768,
+    1024,
+    1280,
+    1440
+  ],
+  "coverage": {
+    "covered_lines": 861,
+    "num_statements": 880,
+    "percent_covered": 96.57980456026058,
+    "percent_covered_display": "97",
+    "missing_lines": 19,
+    "excluded_lines": 0,
+    "percent_statements_covered": 97.8409090909091,
+    "percent_statements_covered_display": "98",
+    "num_branches": 348,
+    "num_partial_branches": 21,
+    "covered_branches": 325,
+    "missing_branches": 23,
+    "percent_branches_covered": 93.39080459770115,
+    "percent_branches_covered_display": "93"
+  },
+  "source": "1e477e8175de2580dbac290350587356b06e9111",
+  "event": "pull_request",
+  "nodeContract": 1,
+  "testedCommit": "795de92fb5d22970d62bd54cad6537926a9fa28e"
+}

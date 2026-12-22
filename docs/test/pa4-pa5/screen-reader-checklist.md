@@ -2,9 +2,15 @@
 
 ## TC-065 user feedback
 
-On 21 December 2026, a CourtMate user confirmed that they had personally tested the screen reader and found it satisfactory. They reported no problem with the interactions they tried. This is the date the team received the feedback.
+A CourtMate user tested the screen reader on their own computer on 21 December 2026. They found the experience satisfactory and reported no problem with the interactions they tried.
 
-The tester subsequently confirmed a Pass for TC-065. Their confirmation is the manual acceptance record. The environment and per-task spoken phrases for that private session were not supplied. The following observations come from separate NVDA runs.
+The tester subsequently confirmed a Pass for TC-065. The PA4 evidence review on 22 December marked TC-065 Blocked. The team has no session log identifying the tester, build, platform versions, roles, viewport coverage or speech per task. The positive feedback remains on record. The following observations come from separate NVDA runs.
+
+## Automated checks, 22 December 2026
+
+[Windows run 50959538505](https://github.com/hungstupid/CourtMate/actions/runs/50959538505) at 49727d4 reached its 660 s browser timeout after [90 observations](verification/TC-065-NVDA-retest.csv). It recorded 32 at 375 px, 32 at 768 px and 26 at 1280 px. Speech accompanied 87 intervals. First Tab announced the skip link at every width. The menu return and search intervals missing from the previous mobile and tablet captures now included speech. The three Open Play listings had no keyboard speech after direct navigation. Four final desktop observations were absent. This incomplete run cannot establish full acceptance.
+
+[Follow-up run 50962180621](https://github.com/hungstupid/CourtMate/actions/runs/50962180621) uses the same frontend and backend application trees as 1e477e8, a longer capture budget and a [keyboard step](https://github.com/hungstupid/CourtMate/blob/02d214e/src/frontend/e2e/nvda.spec.ts) to focus the room search button. Its logs distinguish keyboard output from explicit focus queries. Neither automated run fills the manual record.
 
 ## NVDA task log, 21 December 2026
 
@@ -39,7 +45,7 @@ The patch at `b93034d` preserves the first Tab stop on a direct page load and mo
 | 768 × 900 | Chuyển đến nội dung, same page, link |
 | 1280 × 900 | Chuyển đến nội dung, same page, link |
 
-The browser regression also checks menu focus after Escape and focus on main when navigating to Open Play. TC-065 records the user's acceptance and links the automated baseline and retest as supporting evidence.
+The browser regression also checks menu focus after Escape and focus on main when navigating to Open Play. This closes DEF-013. Manual verification of the full task set remains open.
 
 ## PA4 procedure
 

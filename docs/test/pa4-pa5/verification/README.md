@@ -1,4 +1,4 @@
-# CourtMate PA4 verification, 21 December 2026
+# CourtMate PA4 verification, 21–22 December 2026
 
 [PA4.csv](PA4.csv) matches all 84 unique IDs and titles in the [course plan](https://docs.google.com/document/d/1odVkJPQLldEWvBnl4Ub9XMDrSru28jhv/edit). The plan provides 20 detailed specifications plus catalog entries, rule tables and supplementary procedures. The primary planning levels follow the [team classification](https://github.com/hungstupid/CourtMate/blob/fcbb9977/docs/test/pa4-pa5/PA5-quang-test-results.docx). An ID can use several test layers. TC-038, for example, also uses database assertions for batch integrity.
 
@@ -7,16 +7,34 @@
 | Unit | 12 | 12 | 12 | 0 | 0 |
 | Integration | 50 | 50 | 50 | 0 | 0 |
 | System | 20 | 20 | 20 | 0 | 0 |
-| Acceptance | 2 | 2 | 2 | 0 | 0 |
-| Total | 84 | 84 | 84 | 0 | 0 |
+| Acceptance | 2 | 1 | 1 | 0 | 1 |
+| Total | 84 | 83 | 83 | 0 | 1 |
 
-**84 of 84 PA4 cases have a recorded Pass**, including all 71 required and all 13 Should cases. This meets the case execution and 64-pass thresholds. The representative user confirmed TC-065. The original NVDA log remains available, including the seven uncaptured intervals and the skip-link mismatch. The follow-up verified the fix at each width. All five F09 checks (060, 061, 074, 076 and 079) remain in the Should denominator. [User acceptance and NVDA retest](../screen-reader-checklist.md)
+**83 passed, 0 failed, 1 blocked.** On 22 December the evidence review reclassified TC-065. The tester reported success, but the required manual speech and environment record is missing. PA4 excludes blocked cases from execution. The 70 required passes exceed the 64-pass minimum. Execution stands at 70/71 and NFR-05 remains open, so the exit criteria are unmet. All 13 Should cases passed, including the five mandatory F09 checks (060, 061, 074, 076, 079). [User feedback, NVDA baseline and skip-link retest](../screen-reader-checklist.md)
 
-## Revision and execution
+Run `python3 docs/test/pa4-pa5/verification/check_report.py` from a full Git clone to compare report tables, scope, results, linked cases and fix ancestry. Add `--junit PATH` with the extracted CI artifact directory to check that both XML suites passed and contain the named test references. The December 21 PR run (50732465850) matches all named pytest and Playwright references. Separate checks cover the four supplementary fixtures, provider, performance, recovery and manual evidence.
+
+DEF identifiers are local to this report. Related cases describe regression coverage. For example, [fd2c69b](https://github.com/hungstupid/CourtMate/commit/fd2c69b) fixed map recovery (TC-020) and placeholder contrast (TC-064). TC-015 checks that the photo or fallback appears and has no direct defect link.
+
+## 22 December verification
+
+The application in 4214426 and the v1.0.0 tag (c3fbb6d) has the same src tree. The video uses the tagged build. The skip-link fix reached production in d1db237. The 95b86c9 evidence update and the later screen-matrix fixture correction through b5c6aec changed no application logic. The full report uses the maintained registers, with separate commit references for historical measurements.
+
+[PR #128](https://github.com/hungstupid/CourtMate/pull/128) adds 26 isolated [transition checks](../../../../src/backend/tests/test_service_transitions.py) at 98c41e6. The [coverage breakdown](coverage.json) records 140 isolated tests, 189 database cases, 11 health API cases and one asset check. Isolated coverage rose from 27.44% to 45.28% combined (432/880 statements and 124/348 branches). Across all 341 items the result was 96.58% (861/880 and 325/348). Tests for missing rows after locks now exercise the room paths. Court validation and booking conflict branches account for most remaining misses.
+
+At 1e477e8 the public client gained bounded read retries and a browser regression. [PR CI](https://github.com/hungstupid/CourtMate/actions/runs/50959747148) checked the frontend and integration jobs. [JUnit and accessibility summary](regression-latest.json) covers all 341 pytest items and 71 browser scenarios. The eight selected flows in §3.5 span six Playwright tests. The [30 Lighthouse snapshots](lighthouse-latest.json) each scored 100. Separate checks verified focus return after Escape at three widths. The browser matrix recorded no overflow or Axe violations in 196 observations.
+
+The automated review checked the public GET condition, cancellation deadline, handling of failed POST requests, and the service assertions. A provider that hides an HTTP response behind a CORS failure can still produce a network error. Only exposed headers are visible to the client. The review also traced the test IDs and defect links against Git history. This was a Codex review. It does not represent a teammate’s approval.
+
+On [Ubuntu CI](https://github.com/hungstupid/CourtMate/actions/runs/50959327683), b5c6aec ran the [isolated workload and recovery checks](performance-recovery.json) after regression suites finished. One court, eight slots, 30 Players and one Owner backed 30 virtual users with 5 s warm-up, 60 s measurement and 1 s think time. Read/write P95 reached 29.56/48.33 ms. The 2,451 requests included 2,437 successes, 13 expected conflicts and one unexpected error. All seven operations succeeded at least once. No confirmed intervals overlapped and snapshots and claims were complete. The earlier local run shared CPU and database resources with other tests, with fewer requests completed. Contention is a plausible contributor, but hardware and runtime also differed. Both earlier runs are retained below.
+
+The four supplementary cases passed again at 1e477e8 on Python 3.12.15 and PostgreSQL 14.20 in 1.43 s. The [live Google Maps check](map-latest.json) opened a route from an explicit public address after GPS denial and returned to slot selection. The Playwright tests separately simulate permission grants and provider failures. No personal GPS location was used.
+
+## 21 December baseline
 
 The [PR #125 test revision](https://github.com/hungstupid/CourtMate/commit/335c1a038ad185d98ff9d06e006138023a27e404) differs from the deployed c3fbb6d under src/ only in two demo administration scripts and one test file. Run [PR checks](https://github.com/hungstupid/CourtMate/actions/runs/50732465850) and [isolated performance and recovery](https://github.com/hungstupid/CourtMate/actions/runs/50732669715) reference 335c1a0. Local checks used PostgreSQL 17.12, Python 3.12.15, Firebase Auth Emulator, locked npm dependencies and Vite 8.3.7. Entry checks included Ruff and formatting, ESLint, TypeScript, production build, the Node contract, repeat migrations, readiness, fixtures, a controlled clock and local map access.
 
-The [coverage report](coverage.json) measures all services with branch tracking. The isolated 114 pytest items exclude 189 using database_engine, 11 health API checks and one catalog asset check. Isolated coverage reached 273/880 statements and 64/348 branches (27.44% combined). All 315 items together reached 858/880 and 322/348 (96.09% combined). Uncovered code includes validation and conflict paths in courts and bookings and missing rows after locks in rooms. The new [service tests](../../../../src/backend/tests/test_service_boundaries.py) cover midnight, malformed listings, missing slots, cancellation deadlines, offer eligibility and inconsistent cost snapshots.
+The [earlier coverage report](https://github.com/hungstupid/CourtMate/blob/b5c6aec/docs/test/pa4-pa5/verification/coverage.json) measures all services with branch tracking. The isolated 114 pytest items exclude 189 using database_engine, 11 health API checks and one catalog asset check. Isolated coverage reached 273/880 statements and 64/348 branches (27.44% combined). All 315 items together reached 858/880 and 322/348 (96.09% combined). Uncovered code includes validation and conflict paths in courts and bookings and missing rows after locks in rooms. The new [service tests](../../../../src/backend/tests/test_service_boundaries.py) cover midnight, malformed listings, missing slots, cancellation deadlines, offer eligibility and inconsistent cost snapshots.
 
 Four [supplementary checks](pa4_variants.py) passed separately. They cover TC-025 repricing at 150,000 VND, TC-026 five A+B against five B+C requests, TC-048 a 3/4 room with three contestants and a duplicate, and TC-061 a retained 80,000 VND discount plus 120,000 VND regular quote at eight hours. They are outside the 315-item coverage run. From the repository root after the [local setup](../../../development/setup.md), use a distinct disposable localhost TEST_DATABASE_URL ending in _test and the demo Firebase Auth Emulator.
 

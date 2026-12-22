@@ -1,0 +1,205 @@
+{
+  "run": 50959327683,
+  "steady_metrics": {
+    "srs_successful_requests{operation:detail}": {
+      "count": 354,
+      "rate": 5.381166636580531,
+      "thresholds": {
+        "count>0": false
+      }
+    },
+    "srs_write_ms": {
+      "p(90)": 31.080878200000008,
+      "p(95)": 48.33180999999996,
+      "avg": 23.99608448212561,
+      "min": 12.494134,
+      "med": 20.829143,
+      "max": 222.481796,
+      "thresholds": {
+        "p(95)<1500": false
+      }
+    },
+    "srs_successful_requests{operation:review}": {
+      "rate": 5.213955243918424,
+      "count": 343,
+      "thresholds": {
+        "count>0": false
+      }
+    },
+    "srs_successful_requests{operation:availability}": {
+      "count": 354,
+      "rate": 5.381166636580531,
+      "thresholds": {
+        "count>0": false
+      }
+    },
+    "srs_unexpected_failures": {
+      "count": 1,
+      "rate": 0.015201035696555171
+    },
+    "srs_unexpected_errors": {
+      "passes": 1,
+      "fails": 2450,
+      "thresholds": {
+        "rate<0.01": false
+      },
+      "value": 0.0004079967360261118
+    },
+    "srs_successful_requests{operation:preview}": {
+      "count": 354,
+      "rate": 5.381166636580531,
+      "thresholds": {
+        "count>0": false
+      }
+    },
+    "srs_successful_requests": {
+      "count": 2437,
+      "rate": 37.04492399250495
+    },
+    "srs_expected_conflicts": {
+      "count": 13,
+      "rate": 0.19761346405521724
+    },
+    "srs_successful_requests{operation:cancel}": {
+      "count": 339,
+      "rate": 5.153151101132203,
+      "thresholds": {
+        "count>0": false
+      }
+    },
+    "srs_successful_requests{operation:confirm}": {
+      "count": 339,
+      "rate": 5.153151101132203,
+      "thresholds": {
+        "count>0": false
+      }
+    },
+    "srs_read_ms": {
+      "med": 9.559292,
+      "max": 229.090683,
+      "p(90)": 22.899679,
+      "p(95)": 29.5570045,
+      "avg": 14.074102908898315,
+      "min": 2.544373,
+      "thresholds": {
+        "p(95)<800": false
+      }
+    },
+    "srs_successful_requests{operation:search}": {
+      "count": 354,
+      "rate": 5.381166636580531,
+      "thresholds": {
+        "count>0": false
+      }
+    },
+    "srs_steady_requests": {
+      "count": 2451,
+      "rate": 37.25773849225673
+    }
+  },
+  "integrity": {
+    "commit": "b5c6aec12537adabf7c998f973224075da373888",
+    "run_id": "50959327683",
+    "platform": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+    "workload": {
+      "vus": 30,
+      "warmup_s": 5,
+      "steady_s": 60,
+      "think_s": 1
+    },
+    "courts": 1,
+    "slots": 8,
+    "players": 30,
+    "owners": 1,
+    "booking_status_counts": {
+      "CANCELLED": 365
+    },
+    "overlapping_confirmed_intervals": 0,
+    "complete_snapshots_and_claims": true,
+    "postgres": "17.12"
+  },
+  "recovery": {
+    "commit": "b5c6aec12537adabf7c998f973224075da373888",
+    "run_id": "50959327683",
+    "postgres": "17.12",
+    "pg_tools": {
+      "pg_dump": "pg_dump (PostgreSQL) 17.12",
+      "pg_restore": "pg_restore (PostgreSQL) 17.12"
+    },
+    "migration_heads": [
+      "0007_pa3_derived_state"
+    ],
+    "demo": {
+      "owners": 18,
+      "players": 128,
+      "courts": 64,
+      "published_slots": 10000,
+      "future_slots": 9088,
+      "bookings": 450,
+      "cancelled_bookings": 93,
+      "rooms": 64,
+      "open_rooms": 16,
+      "full_rooms": 16,
+      "memberships": 207,
+      "offers": 64,
+      "active_offers": 36,
+      "scheduled_offers": 12,
+      "expired_offers": 16,
+      "maintenance": 32,
+      "closed_rooms": 32,
+      "violations": {}
+    },
+    "tables": {
+      "users": {
+        "rows": 146,
+        "sha256": "62ac41e202319e486eda90126a16b31a44f1f32d9e07115ca1ad72af4dd0a410"
+      },
+      "courts": {
+        "rows": 64,
+        "sha256": "3fc721ef286d54367fb09e3011fe65853588682c61b7df5acf9576e092b62e64"
+      },
+      "bookings": {
+        "rows": 450,
+        "sha256": "262969af8d6b2da4afcfc7e1efafeca50043a5b40c9d9f7b0246425af66c9170"
+      },
+      "maintenance_blocks": {
+        "rows": 32,
+        "sha256": "281ceafc5edc982362a08755e4d0bd611ea5ed2a7780788463f57f5f30de4024"
+      },
+      "operating_hours": {
+        "rows": 448,
+        "sha256": "c78b305315c072cedcc6b78372e6fe3b6bb360d6dbe6b1a62eb8f431c3756a68"
+      },
+      "slots": {
+        "rows": 10000,
+        "sha256": "937e895430cd632047f1b3f90153c81a01040ba8d29eb93c7e51e226ac24e78c"
+      },
+      "booking_slots": {
+        "rows": 578,
+        "sha256": "291470f56f704682e6d4703ef6c2b28b201456628781a51fe390b30512a04fa5"
+      },
+      "rooms": {
+        "rows": 64,
+        "sha256": "38aa2666b72c9bee13956ee90bcea12e3926e46a4d3b70e16e02fa6dddeb8320"
+      },
+      "slot_offers": {
+        "rows": 64,
+        "sha256": "3f9d22a0435ef34a0a7edb99ff3babacc81e7797748e08f75da23de19bfacef9"
+      },
+      "room_members": {
+        "rows": 207,
+        "sha256": "aa5c8f4dde1537107e7cbc88d4928975685e414b4f3049129e86ac36d783690c"
+      },
+      "slot_claims": {
+        "rows": 460,
+        "sha256": "e316a1c5f9750dd6f181013d6955003df889bf7b39c268145868ae1e1dee4a63"
+      }
+    },
+    "constraints_matched": 54,
+    "same_day_reseed": true,
+    "atomic_export_failure": true,
+    "transactional_restore_failure": true,
+    "restore_guard": true,
+    "restored_api_and_room_join": true
+  }
+}
